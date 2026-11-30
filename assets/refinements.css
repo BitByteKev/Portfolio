@@ -76,3 +76,63 @@ html{scroll-behavior:auto;scroll-padding-top:100px}
  .direct-email{font-size:15px}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+.agency-home .hero-topline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .75rem 1.5rem;
+  margin-bottom: 1.25rem;
+}
+.hero-topline .hero-eyebrow { margin: 0; }
+.agency-home .lang-switcher { display: inline-flex; gap: .3rem; }
+.agency-home .lang-btn {
+  padding: .6rem .85rem;
+  border: 1px solid var(--line);
+  background: var(--coal);
+  color: var(--cream);
+  font: 400 .875rem var(--mono);
+  cursor: pointer;
+}
+.agency-home .lang-btn[aria-pressed="true"] { border-color: var(--emerald); color: var(--emerald); }
+.agency-home .agency-heading {
+  font: 400 clamp(2.25rem, 4vw, 4rem)/1.1 var(--display);
+}
+.agency-home .offer-goal, .proof .proof-period {
+  margin-bottom: .875rem;
+  color: var(--emerald);
+  font-size: .875rem;
+}
+.agency-home .pillar-title { font-size: clamp(1.85rem, 3vw, 3rem); line-height: 1.1; }
+.agency-home .pillar-body, .agency-home .pcard-pitch { font-size: 1rem; }
+.agency-home .pillar .text-link { display: block; width: fit-content; margin-top: .4rem; }
+.support-link { margin-top: 2.25rem; }
+.support-link a { color: var(--cream-60); text-decoration: underline; text-underline-offset: .25em; }
+.proof-metrics { display: flex; flex-wrap: wrap; gap: 1rem 2rem; }
+.proof-metrics > div { display: flex; flex-direction: column-reverse; }
+.proof-metrics dt { font-size: .95rem; color: var(--cream-60); }
+.proof-metrics dd { font: 400 clamp(2.25rem, 3.8vw, 3.75rem)/1.15 var(--display); }
+.proof .proof-results blockquote { font-size: clamp(1.15rem, 1.7vw, 1.5rem); margin-top: 1.75rem; }
+.launch-process { border-block: 1px solid var(--line); }
+.process-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2rem;
+  margin-top: 2.5rem;
+  padding-left: 1.75rem;
+}
+.process-steps li { padding-left: .4rem; }
+.process-steps li::marker { color: var(--emerald); font: 500 1rem var(--mono); }
+.process-steps h3 { font: 400 clamp(1.35rem, 2vw, 1.75rem)/1.2 var(--display); }
+.process-steps p { color: var(--cream-60); margin-top: .75rem; }
+@media (max-width: 760px) {
+  .process-steps { grid-template-columns: 1fr; gap: 1.5rem; }
+}
+@media (max-width: 600px) {
+  .agency-home .unified-header .unified-nav { flex-wrap: wrap; gap: 0 clamp(.6rem, 3vw, 1.2rem); }
+  .agency-home .unified-header { position: sticky; }
+  .agency-home .unified-header .unified-nav a { padding-block: .45rem; }
+  .agency-home .hero { padding-top: 2rem; }
+  html:has(.agency-home) { scroll-padding-top: 8.75rem; }
+}

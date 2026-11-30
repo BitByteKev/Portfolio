@@ -97,18 +97,19 @@ window.I18N = {
     "footer.copyright": "2026 Kevin Cromley",
 
     // Portfolio page
-    "portfolio.heading": "My Portfolio",
-    "portfolio.subheading": "Client websites built with HTML, Tailwind CSS, JavaScript, React, and WordPress. Tap or hover a card to explore — click to visit.",
+    "portfolio.heading": "Our work",
+    "portfolio.subheading": "Explore the bilingual stores, local lead campaigns, and custom software we build for businesses.",
     "portfolio.visit": "Visit Site ↗",
     "portfolio.omni.title": "Omni — Live Map",
-    "portfolio.omni.body": "Real-time interactive map overlaying California highway cameras, CBP checkpoints, and live flight tracking. Built with React and MapLibre GL.",
-    "portfolio.omni.outcome": "A personal full-stack project — aggregates live public data (Caltrans CCTV, CBP checkpoints, and flights) into one fast, mobile-friendly map with heatmaps, clustering, and geolocation.",
+    "portfolio.omni.body": "Custom software that brings highway cameras and live flight activity into one map.",
+    "portfolio.omni.outcome": "Omni brings separate public data feeds together so people can check conditions on their phone without switching between sites.",
     "portfolio.meat.title": "Meat Connection",
     "portfolio.meat.body": "Landing page for a premium Wagyu distributor in Mexico. Hand-coded with semantic HTML, Schema.org structured data, and WhatsApp quote integration.",
     "portfolio.meat.outcome": "B2B wholesale landing page — Japanese A5 and Australian Wagyu, direct importation, and WhatsApp quoting for restaurants and hotels across Mexico.",
+    "portfolio.sdhd.caseStudy": "Read the case study",
     "portfolio.sdhd.title": "SD Hauling & Demo",
-    "portfolio.sdhd.body": "Local hauling & demolition company. Built with HTML, Tailwind CSS, and JavaScript from scratch.",
-    "portfolio.sdhd.outcome": "Generates 25+ calls conversions per month. Ranks on page 1 for \"junk removal San Diego.\"",
+    "portfolio.sdhd.body": "Bilingual service pages, local SEO, and Google Ads for a San Diego hauling crew.",
+    "portfolio.sdhd.outcome": "Google Ads recorded 4.15K conversions from Q2 2022 through Q2 2026 at an average cost of $11.45 per conversion.",
     "portfolio.sdhd.testimonial": "\"Kevin built us a clean, fast site that brings in real leads. Our phone hasn't stopped ringing since launch.\"",
     "portfolio.sdhd.cite": "— Maribell R., SD Hauling & Demo",
     "portfolio.jk.title": "JK Lingerie",
@@ -151,8 +152,8 @@ window.I18N = {
     "certspg.gcs.body": "Comprehensive cybersecurity program covering threat detection, network security, incident response, Python scripting, and security operations tools.",
 
     // Contact page
-    "contact.heading": "Contact",
-    "contact.subheading": "Get in touch with Kevin",
+    "contact.heading": "Project details",
+    "contact.subheading": "Tell us what you want customers to do or which task takes up too much time. Kevin will review your request and follow up by email.",
     "contact.emailLabel": "Email:",
     "contact.whatsapp": "Chat on WhatsApp",
     "contact.downloadCard": "Download business card",
@@ -161,9 +162,9 @@ window.I18N = {
     "contact.namePh": "Jane Smith",
     "contact.email": "Your Email",
     "contact.emailPh": "you@example.com",
-    "contact.message": "Message",
-    "contact.messagePh": "Your message...",
-    "contact.send": "Send Message",
+    "contact.message": "What would you like to achieve?",
+    "contact.messagePh": "For example, we want homeowners to request an estimate from their phone.",
+    "contact.send": "Request my quote",
 
     // Resume page
     "resume.heading": "Resume",
@@ -211,7 +212,7 @@ window.I18N = {
     "casestudy.paid.m1.desc": "Click-through rate — well above the 3–5% search-ad average",
     "casestudy.paid.m2.desc": "Average cost per conversion across the full four-year window",
     "casestudy.paid.m3.desc": "Click-to-conversion rate from paid search traffic",
-    "casestudy.paid.body2": "The headline numbers — 454K impressions and 28.4K clicks — show consistent local visibility in a competitive home-services market. The conversion side is where the account earns its keep: 4.15K tracked conversions on $47.5K of ad spend works out to roughly $11 per lead, which is a healthy CPA for a service where a single job can cover months of ad budget.",
+    "casestudy.paid.body2": "Google Ads recorded 28.4K clicks and 4.15K conversions on $47.5K of ad spend over this period. That works out to about $11.45 per tracked conversion. The dashboard measures actions attributed to ads, such as calls.",
     "casestudy.paid.quote": "\"Paid search isn't a launch-and-leave channel. The wins come from staying in the account week after week — pruning what doesn't convert, doubling down on what does.\"",
     "casestudy.gmb.eyebrow": "Local Presence",
     "casestudy.gmb.heading": "Google Business Profile",
@@ -225,10 +226,104 @@ window.I18N = {
     "casestudy.test.quote": "\"Kevin built us a clean, fast site that brings in real leads. Our phone hasn't stopped ringing since launch.\"",
     "casestudy.test.cite": "— Maribell R., SD Hauling & Demo",
     "casestudy.cta.heading": "Need results like these?",
-    "casestudy.cta.body": "Bilingual web design and local SEO for San Diego businesses.",
-    "casestudy.cta.contact": "Get in Touch",
+    "casestudy.cta.body": "Tell us what kind of calls or quote requests your business needs.",
+    "casestudy.cta.contact": "Get a custom quote",
     "casestudy.cta.work": "View More Work",
     "casestudy.cta.tagline": "Kevin Cromley · San Diego, CA · 619.944.8759 · Bilingual (English/Spanish)",
+
+    "contact.projectType": "Which service interests you?",
+    "contact.choose": "Choose a service",
+    "contact.website": "Website design or development",
+    "contact.marketing": "SEO or local marketing",
+    "contact.it": "IT services",
+    "contact.other": "Something else",
+    "contact.timeline": "Ideal timeline",
+    "contact.chooseTimeline": "Choose a timeline",
+    "contact.month": "Within a month",
+    "contact.quarter": "Within 1–3 months",
+    "contact.flexible": "Flexible / exploring options",
+    "home.pageTitle": "KC Digital | Bilingual Websites, Local SEO & Custom Software in San Diego",
+    "home.work": "Work",
+    "home.services": "Services",
+    "home.certs": "Certs",
+    "home.about": "About",
+    "home.contact": "Contact",
+    "home.eyebrow": "Independent digital agency · San Diego, CA",
+    "home.headline1": "Websites that",
+    "home.headline2": "mean business.",
+    "home.intro": "We help San Diego businesses turn local searches into calls, quote requests, and orders. We build the website and the tools behind it, in English and Spanish.",
+    "home.quote": "Get a custom quote",
+    "home.explore": "Explore our work",
+    "home.featured": "Featured case study",
+    "home.proofTitle": "More calls for a San Diego hauling crew.",
+    "home.proofBody": "SD Hauling & Demo was hard to find in local searches. We rebuilt the site in English and Spanish, made it easy to request a quote by phone, and ran Google Ads for the services the crew wanted to book.",
+    "home.dashboards": "See the campaign dashboards",
+    "home.period": "Google Ads · Q2 2022–Q2 2026",
+    "home.conversions": "Tracked conversions",
+    "home.cost": "Average cost per conversion",
+    "home.testimonial": "“Kevin built us a clean, fast site that brings in real leads. Our phone hasn't stopped ringing since launch.”",
+    "home.servicesTitle": "What does your business need?",
+    "home.localGoal": "Get found locally",
+    "home.local": "Local Authority Package",
+    "home.localBody": "An English–Spanish service website, local SEO, and Google Business Profile setup. Customers can find your service area, see what you do, and ask for a quote.",
+    "home.localQuote": "Get a local marketing quote",
+    "home.storeGoal": "Sell online",
+    "home.store": "E-commerce Storefront",
+    "home.storeBody": "A product catalog, cart, and mobile checkout in English and Spanish. Give shoppers a way to place an order even when your shop is closed.",
+    "home.storeQuote": "Get a storefront quote",
+    "home.softwareGoal": "Cut the busywork",
+    "home.software": "Custom Software Solutions",
+    "home.softwareBody": "Need to see which ad inquiries become booked jobs? Ask about an Ads-to-Jobs System for your crew, or explore Omni to see how we bring live data into one map.",
+    "home.omniLink": "Explore the Omni live map",
+    "home.softwareQuote": "Get a custom software quote",
+    "home.itQuote": "Ask about IT support for your business",
+    "home.workEyebrow": "SELECTED WORK",
+    "home.workTitle1": "Built to",
+    "home.workTitle2": "perform.",
+    "home.workIntro": "See how a shopper places an order, a homeowner requests a quote, and a map brings separate data feeds into one view.",
+    "home.retail": "E-COMMERCE",
+    "home.jk": "Customers in Mexico and the U.S. can browse the catalog, add items to their cart, and check out in English or Spanish.",
+    "home.visit": "Visit website",
+    "home.leadGen": "LOCAL LEAD GENERATION",
+    "home.hauling": "Homeowners can check the crew’s services and request a hauling estimate from their phone.",
+    "home.caseLink": "View case study",
+    "home.wholesale": "WHOLESALE INQUIRIES",
+    "home.meat": "Restaurant and hotel buyers in Mexico can browse imported Wagyu cuts and request a wholesale quote on WhatsApp.",
+    "home.softwareTag": "CUSTOM SOFTWARE",
+    "home.omni": "Travelers can check highway cameras and flight activity on one interactive map. Omni brings separate public feeds into a single mobile view.",
+    "home.omniTitle": "Omni — Live Map",
+    "home.omniRibbon": "OMNI — LIVE MAP",
+    "home.community": "COMMUNITY DIRECTORY",
+    "home.rolando": "Residents can discover more than 40 neighborhood businesses through one local directory.",
+    "home.appointments": "APPOINTMENT INQUIRIES",
+    "home.kinmberly": "A welcoming Spanish-language website for a clinical psychology practice in Tijuana, with in-person and online consultations.",
+    "home.more": "MORE WORK",
+    "home.lab": "Home Lab / IT Stack",
+    "home.labBody": "Self-hosted network stack — Portainer, Pi-hole, dashboards and monitoring.",
+    "home.projects": "View projects",
+    "home.process": "The KC Digital launch process",
+    "home.scope": "Pick the outcome",
+    "home.scopeBody": "Tell us what a good inquiry looks like. Together we choose the action to measure and agree on the scope before design starts.",
+    "home.try": "Try the customer journey",
+    "home.tryBody": "We build a working version around that action. You try it on your phone, from the first search or product page to the quote request or checkout.",
+    "home.launch": "Launch and measure",
+    "home.launchBody": "We automate routine checks and review the customer journey by hand. At launch, we show you where to see incoming inquiries or orders.",
+    "home.founder": "Meet Kevin, our founder",
+    "home.founderBody": "I’m Kevin Cromley. I run KC Digital and San Diego Hauling & Demo. Working in hauling has shaped how I build websites. Someone standing next to a pile of old furniture should be able to send a photo and ask for a quote right from their phone.",
+    "home.founderApproach": "When you work with KC Digital, you work directly with me. We start with what your customer came to do, whether that’s booking a first appointment or finding out if you serve their neighborhood.",
+    "home.photo": "See my photography on Instagram",
+    "home.credentials": "CERTIFICATIONS",
+    "home.final1": "What would make",
+    "home.final2": "your work easier?",
+    "home.linkedin": "Connect on LinkedIn",
+    "home.email": "Prefer email?",
+    "home.portfolio": "PORTFOLIO",
+    "home.resume": "RESUME",
+    "home.whatsapp": "Text Kevin on WhatsApp",
+    "home.navigation": "Main navigation",
+    "home.previews": "Selected project previews",
+    "contact.pageTitle": "Get a Custom Quote | KC Digital",
+    "contact.title": "Get a custom quote",
 
     // Language switcher
     "lang.label": "Language",
@@ -329,18 +424,19 @@ window.I18N = {
     "footer.copyright": "2026 Kevin Cromley",
 
     // Portfolio page
-    "portfolio.heading": "Mi Portafolio",
-    "portfolio.subheading": "Sitios web de clientes construidos con HTML, Tailwind CSS, JavaScript, React y WordPress. Toca o pasa el cursor sobre una tarjeta para explorar — haz clic para visitar.",
+    "portfolio.heading": "Nuestros proyectos",
+    "portfolio.subheading": "Explora nuestras tiendas bilingües, campañas de captación local y soluciones de software a medida.",
     "portfolio.visit": "Visitar Sitio ↗",
     "portfolio.omni.title": "Omni — Mapa en Vivo",
-    "portfolio.omni.body": "Mapa interactivo en tiempo real que muestra cámaras de carreteras de California, puntos de control de CBP y rastreo de vuelos en vivo. Construido con React y MapLibre GL.",
-    "portfolio.omni.outcome": "Un proyecto full-stack personal — reúne datos públicos en vivo (cámaras CCTV de Caltrans, puntos de control de CBP y vuelos) en un solo mapa rápido y optimizado para móviles, con mapas de calor, agrupación y geolocalización.",
+    "portfolio.omni.body": "Software a medida que reúne cámaras de carreteras y actividad aérea en vivo en un solo mapa.",
+    "portfolio.omni.outcome": "Omni reúne varias fuentes de datos públicos para consultar las condiciones desde el teléfono sin cambiar de sitio.",
     "portfolio.meat.title": "Meat Connection",
     "portfolio.meat.body": "Landing page para un distribuidor de Wagyu premium en México. Codificada a mano con HTML semántico, datos estructurados Schema.org e integración de cotización por WhatsApp.",
     "portfolio.meat.outcome": "Landing page B2B mayorista — Wagyu japonés A5 y Wagyu australiano, importación directa y cotización por WhatsApp para restaurantes y hoteles en todo México.",
+    "portfolio.sdhd.caseStudy": "Leer el caso de estudio",
     "portfolio.sdhd.title": "SD Hauling & Demo",
-    "portfolio.sdhd.body": "Empresa local de acarreo y demolición. Construido con HTML, Tailwind CSS y JavaScript desde cero.",
-    "portfolio.sdhd.outcome": "Genera más de 25 conversiones de llamadas al mes. Posiciona en página 1 para \"junk removal San Diego.\"",
+    "portfolio.sdhd.body": "Páginas de servicios bilingües, SEO local y Google Ads para una empresa de retiro de escombros en San Diego.",
+    "portfolio.sdhd.outcome": "Google Ads registró 4.15 mil conversiones del segundo trimestre de 2022 al segundo trimestre de 2026, con un costo promedio de $11.45 por conversión.",
     "portfolio.sdhd.testimonial": "\"Kevin nos construyó un sitio limpio y rápido que trae prospectos reales. El teléfono no ha dejado de sonar desde el lanzamiento.\"",
     "portfolio.sdhd.cite": "— Maribell R., SD Hauling & Demo",
     "portfolio.jk.title": "JK Lencería",
@@ -383,8 +479,8 @@ window.I18N = {
     "certspg.gcs.body": "Programa integral de ciberseguridad que cubre detección de amenazas, seguridad de redes, respuesta a incidentes, scripting en Python y herramientas de operaciones de seguridad.",
 
     // Contact page
-    "contact.heading": "Contacto",
-    "contact.subheading": "Ponte en contacto con Kevin",
+    "contact.heading": "Detalles del proyecto",
+    "contact.subheading": "Cuéntanos qué quieres que hagan tus clientes o qué tarea te quita demasiado tiempo. Kevin revisará tu solicitud y te responderá por correo.",
     "contact.emailLabel": "Correo:",
     "contact.whatsapp": "Chatear por WhatsApp",
     "contact.downloadCard": "Descargar tarjeta de presentación",
@@ -393,9 +489,9 @@ window.I18N = {
     "contact.namePh": "Juana Pérez",
     "contact.email": "Tu Correo",
     "contact.emailPh": "tu@ejemplo.com",
-    "contact.message": "Mensaje",
-    "contact.messagePh": "Tu mensaje...",
-    "contact.send": "Enviar Mensaje",
+    "contact.message": "¿Qué te gustaría lograr?",
+    "contact.messagePh": "Por ejemplo, queremos que los clientes pidan una cotización desde su teléfono.",
+    "contact.send": "Solicitar mi cotización",
 
     // Resume page
     "resume.heading": "Currículum",
@@ -443,7 +539,7 @@ window.I18N = {
     "casestudy.paid.m1.desc": "Tasa de clics — muy por encima del promedio del 3–5% de anuncios de búsqueda",
     "casestudy.paid.m2.desc": "Costo promedio por conversión a lo largo de los cuatro años completos",
     "casestudy.paid.m3.desc": "Tasa de clic a conversión del tráfico de búsqueda pagada",
-    "casestudy.paid.body2": "Las cifras principales — 454K impresiones y 28.4K clics — muestran una visibilidad local constante en un mercado competitivo de servicios del hogar. El lado de las conversiones es donde la cuenta se gana su sustento: 4.15K conversiones registradas sobre $47.5K de inversión publicitaria equivale a aproximadamente $11 por prospecto, un CPA saludable para un servicio donde un solo trabajo puede cubrir meses de presupuesto publicitario.",
+    "casestudy.paid.body2": "Durante este periodo, Google Ads registró 28.4 mil clics y 4.15 mil conversiones con una inversión de $47.5 mil. El costo promedio fue de unos $11.45 por conversión registrada. El panel mide acciones atribuidas a los anuncios, como las llamadas.",
     "casestudy.paid.quote": "\"La búsqueda pagada no es un canal de lanzar y olvidar. Las victorias vienen de estar en la cuenta semana tras semana — podando lo que no convierte y duplicando lo que sí.\"",
     "casestudy.gmb.eyebrow": "Presencia Local",
     "casestudy.gmb.heading": "Perfil de Google Business",
@@ -457,19 +553,187 @@ window.I18N = {
     "casestudy.test.quote": "\"Kevin nos construyó un sitio limpio y rápido que trae prospectos reales. El teléfono no ha dejado de sonar desde el lanzamiento.\"",
     "casestudy.test.cite": "— Maribell R., SD Hauling & Demo",
     "casestudy.cta.heading": "¿Necesitas resultados como estos?",
-    "casestudy.cta.body": "Diseño web bilingüe y SEO local para negocios de San Diego.",
-    "casestudy.cta.contact": "Contáctame",
+    "casestudy.cta.body": "Cuéntanos qué tipo de llamadas o solicitudes de cotización necesita tu negocio.",
+    "casestudy.cta.contact": "Pide una cotización",
     "casestudy.cta.work": "Ver Más Trabajo",
     "casestudy.cta.tagline": "Kevin Cromley · San Diego, CA · 619.944.8759 · Bilingüe (Inglés/Español)",
+
+    "contact.projectType": "¿Qué servicio te interesa?",
+    "contact.choose": "Elige un servicio",
+    "contact.website": "Diseño o desarrollo web",
+    "contact.marketing": "SEO o marketing local",
+    "contact.it": "Servicios de TI",
+    "contact.other": "Otro",
+    "contact.timeline": "Plazo ideal",
+    "contact.chooseTimeline": "Elige un plazo",
+    "contact.month": "Dentro de un mes",
+    "contact.quarter": "Dentro de 1–3 meses",
+    "contact.flexible": "Flexible / explorando opciones",
+    "home.pageTitle": "KC Digital · Sitios bilingües, SEO local y software a medida en San Diego",
+    "home.work": "Proyectos",
+    "home.services": "Servicios",
+    "home.certs": "Credenciales",
+    "home.about": "Agencia",
+    "home.contact": "Contacto",
+    "home.eyebrow": "Agencia digital independiente · San Diego, CA",
+    "home.headline1": "Sitios web que",
+    "home.headline2": "generan negocio.",
+    "home.intro": "Ayudamos a las empresas de San Diego a convertir búsquedas locales en llamadas, solicitudes de cotización y pedidos. Creamos el sitio web y las herramientas que lo hacen posible, en inglés y español.",
+    "home.quote": "Pide una cotización",
+    "home.explore": "Ver nuestros proyectos",
+    "home.featured": "Caso destacado",
+    "home.proofTitle": "Más llamadas para un negocio de retiro de escombros en San Diego.",
+    "home.proofBody": "A los clientes les costaba encontrar a SD Hauling & Demo en búsquedas locales. Rediseñamos su sitio en inglés y español, facilitamos las cotizaciones por teléfono y creamos campañas de Google Ads para los servicios que la cuadrilla quería ofrecer.",
+    "home.dashboards": "Ver los resultados de la campaña",
+    "home.period": "Google Ads · 2.º trimestre de 2022 al 2.º trimestre de 2026",
+    "home.conversions": "Conversiones registradas",
+    "home.cost": "Costo promedio por conversión",
+    "home.testimonial": "«Kevin nos hizo un sitio rápido y fácil de usar que nos trae clientes interesados. El teléfono no ha dejado de sonar desde el lanzamiento».",
+    "home.servicesTitle": "¿Qué necesita tu negocio?",
+    "home.localGoal": "Aparece en búsquedas locales",
+    "home.local": "Paquete de presencia local",
+    "home.localBody": "Un sitio de servicios en inglés y español, SEO local y configuración de tu Perfil de Empresa en Google. Tus clientes podrán ver qué haces, dónde trabajas y cómo pedirte una cotización.",
+    "home.localQuote": "Cotizar marketing local",
+    "home.storeGoal": "Vende en línea",
+    "home.store": "Tienda en línea",
+    "home.storeBody": "Un catálogo, un carrito y un proceso de pago móvil en español e inglés para que tus clientes puedan comprar incluso cuando tu tienda esté cerrada.",
+    "home.storeQuote": "Cotizar una tienda en línea",
+    "home.softwareGoal": "Simplifica el trabajo diario",
+    "home.software": "Software a medida",
+    "home.softwareBody": "¿Quieres saber qué consultas de tus anuncios se convierten en trabajos contratados? Pregunta por nuestro sistema de seguimiento Ads-to-Jobs o explora Omni para ver cómo reunimos datos en vivo en un mapa.",
+    "home.omniLink": "Explorar el mapa de Omni",
+    "home.softwareQuote": "Cotizar software a medida",
+    "home.itQuote": "Consultar sobre soporte técnico para tu negocio",
+    "home.workEyebrow": "PROYECTOS DESTACADOS",
+    "home.workTitle1": "Soluciones",
+    "home.workTitle2": "en acción.",
+    "home.workIntro": "Descubre cómo un cliente hace un pedido, un propietario solicita una cotización y un mapa reúne datos de varias fuentes.",
+    "home.retail": "COMERCIO ELECTRÓNICO",
+    "home.jk": "Los clientes de México y Estados Unidos pueden explorar el catálogo, agregar productos al carrito y pagar en inglés o español.",
+    "home.visit": "Visitar sitio",
+    "home.leadGen": "CAPTACIÓN DE CLIENTES LOCALES",
+    "home.hauling": "Los propietarios pueden consultar los servicios de la cuadrilla y solicitar desde su teléfono una cotización para retirar objetos o escombros.",
+    "home.caseLink": "Ver caso de estudio",
+    "home.wholesale": "COTIZACIONES AL MAYOREO",
+    "home.meat": "Los restaurantes y hoteles de México pueden consultar los cortes de Wagyu importados y solicitar una cotización al mayoreo por WhatsApp.",
+    "home.softwareTag": "SOFTWARE A MEDIDA",
+    "home.omni": "Omni reúne cámaras de carretera y actividad aérea en un solo mapa interactivo. Desde el teléfono se pueden consultar datos públicos que suelen estar en sitios distintos.",
+    "home.omniTitle": "Omni — Mapa en vivo",
+    "home.omniRibbon": "OMNI — MAPA EN VIVO",
+    "home.community": "DIRECTORIO LOCAL",
+    "home.rolando": "Los vecinos pueden descubrir más de 40 negocios del barrio en un solo directorio.",
+    "home.appointments": "SOLICITUDES DE CITA",
+    "home.kinmberly": "Un sitio en español para un consultorio de psicología clínica en Tijuana, con información sobre consultas presenciales y en línea.",
+    "home.more": "MÁS PROYECTOS",
+    "home.lab": "Laboratorio de redes",
+    "home.labBody": "Red autogestionada con Portainer, Pi-hole, paneles y monitoreo.",
+    "home.projects": "Ver proyectos",
+    "home.process": "Cómo lanzamos tu proyecto en KC Digital",
+    "home.scope": "Definimos el objetivo",
+    "home.scopeBody": "Cuéntanos qué tipo de consulta te interesa recibir. Acordamos el alcance y elegimos qué acción medir antes de empezar a diseñar.",
+    "home.try": "Pruebas la experiencia",
+    "home.tryBody": "Creamos una versión que ya puedes usar. La pruebas desde tu teléfono, desde la primera búsqueda o la página de un producto hasta la cotización o el pago.",
+    "home.launch": "Publicamos y medimos",
+    "home.launchBody": "Automatizamos las comprobaciones de rutina y revisamos personalmente la experiencia de tus clientes. Al publicar el sitio, te mostramos dónde consultar las solicitudes o los pedidos que recibas.",
+    "home.founder": "Conoce a Kevin, nuestro fundador",
+    "home.founderBody": "Soy Kevin Cromley y dirijo KC Digital y San Diego Hauling & Demo. Trabajar en el retiro de muebles y escombros cambió mi forma de diseñar. Si alguien está frente a una pila de muebles viejos, debería poder mandar una foto y pedir una cotización desde su teléfono.",
+    "home.founderApproach": "Cuando contratas a KC Digital, trabajas directamente conmigo. Partimos de lo que necesita hacer tu cliente, ya sea agendar una primera cita o saber si atiendes en su zona.",
+    "home.photo": "Ver mis fotografías en Instagram",
+    "home.credentials": "CERTIFICACIONES",
+    "home.final1": "¿Qué haría más",
+    "home.final2": "fácil tu trabajo?",
+    "home.linkedin": "Conectar en LinkedIn",
+    "home.email": "¿Prefieres el correo?",
+    "home.portfolio": "PORTAFOLIO",
+    "home.resume": "CURRÍCULUM",
+    "home.whatsapp": "Escribe a Kevin por WhatsApp",
+    "home.navigation": "Navegación principal",
+    "home.previews": "Vistas previas de los proyectos",
+    "contact.pageTitle": "Solicita una cotización | KC Digital",
+    "contact.title": "Solicita una cotización",
 
     // Language switcher
     "lang.label": "Idioma",
   },
 };
 
-// Project enquiry copy shared by the contact form.
-Object.assign(window.I18N.en, {"contact.projectType": "Project type", "contact.choose": "Choose a service", "contact.website": "Website design or development", "contact.marketing": "SEO or local marketing", "contact.it": "IT services", "contact.other": "Something else", "contact.timeline": "Ideal timeline", "contact.chooseTimeline": "Choose a timeline", "contact.month": "Within a month", "contact.quarter": "Within 1–3 months", "contact.flexible": "Flexible / exploring options", "contact.heading": "Start a project", "contact.subheading": "Tell me what you’re working on. Let’s find the right next step.", "contact.message": "Brief project description", "contact.messagePh": "What does your business need, and what would a successful project look like?"});
-Object.assign(window.I18N.es, {"contact.projectType": "Tipo de proyecto", "contact.choose": "Elige un servicio", "contact.website": "Diseño o desarrollo web", "contact.marketing": "SEO o marketing local", "contact.it": "Servicios de TI", "contact.other": "Otro", "contact.timeline": "Plazo ideal", "contact.chooseTimeline": "Elige un plazo", "contact.month": "Dentro de un mes", "contact.quarter": "Dentro de 1–3 meses", "contact.flexible": "Flexible / explorando opciones", "contact.heading": "Inicia un proyecto", "contact.subheading": "Cuéntame en qué estás trabajando. Encontremos el siguiente paso.", "contact.message": "Descripción breve del proyecto", "contact.messagePh": "¿Qué necesita tu negocio y cómo sería un proyecto exitoso?"});
+// ============================================
+// I18N — Language Switcher (EN / ES)
+// ============================================
+const I18N_STORAGE_KEY = 'site-lang';
 
-Object.assign(window.I18N.en, {"portfolio.subheading": "Client websites built with HTML, Tailwind CSS, JavaScript, React, and WordPress. Explore the projects and the SD Hauling & Demo case study."});
-Object.assign(window.I18N.es, {"portfolio.subheading": "Sitios para clientes creados con HTML, Tailwind CSS, JavaScript, React y WordPress. Explora los proyectos y el caso de estudio de SD Hauling & Demo."});
+function getLang() {
+  try {
+    const saved = localStorage.getItem(I18N_STORAGE_KEY);
+    if (saved === 'en' || saved === 'es') return saved;
+  } catch (e) {}
+  const nav = (navigator.language || 'en').slice(0, 2).toLowerCase();
+  return nav === 'es' ? 'es' : 'en';
+}
+
+function setLang(lang) {
+  try { localStorage.setItem(I18N_STORAGE_KEY, lang); } catch (e) {}
+  applyLang(lang);
+}
+
+function applyLang(lang) {
+  const dict = (window.I18N && window.I18N[lang]) || {};
+  document.documentElement.lang = lang;
+
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const key = el.getAttribute('data-i18n');
+    if (dict[key] != null) el.textContent = dict[key];
+  });
+
+  document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+    const key = el.getAttribute('data-i18n-placeholder');
+    if (dict[key] != null) el.setAttribute('placeholder', dict[key]);
+  });
+
+  document.querySelectorAll('[data-i18n-aria]').forEach(el => {
+    const key = el.getAttribute('data-i18n-aria');
+    if (dict[key] != null) el.setAttribute('aria-label', dict[key]);
+  });
+
+  document.querySelectorAll('[data-i18n-title]').forEach(el => {
+    const key = el.getAttribute('data-i18n-title');
+    if (dict[key] != null) el.setAttribute('title', dict[key]);
+  });
+
+  // Typewriter — rebuild per-lang texts
+  const tw = document.getElementById('typewriter');
+  if (tw && tw.dataset.textsKeys) {
+    try {
+      const keys = JSON.parse(tw.dataset.textsKeys);
+      const texts = keys.map(k => dict[k]).filter(Boolean);
+      if (texts.length) {
+        tw.dataset.texts = JSON.stringify(texts);
+        if (typeof window.__restartTypewriter === 'function') window.__restartTypewriter();
+      }
+    } catch (e) {}
+  }
+
+  // Sync flag button visual state
+  document.querySelectorAll('.lang-btn').forEach(btn => {
+    const isActive = btn.getAttribute('data-lang') === lang;
+    btn.classList.toggle('lang-active', isActive);
+    btn.setAttribute('aria-pressed', String(isActive));
+  });
+}
+
+function initI18n() {
+  if (!window.I18N) return;
+  const lang = getLang();
+
+  document.querySelectorAll('.lang-btn').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.preventDefault();
+      const target = btn.getAttribute('data-lang');
+      if (target) setLang(target);
+    });
+  });
+
+  applyLang(lang);
+}
+
+document.addEventListener('DOMContentLoaded', initI18n);
