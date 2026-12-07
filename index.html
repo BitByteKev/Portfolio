@@ -75,6 +75,9 @@
   <link rel="stylesheet" href="assets/home-base.css" />
   <link rel="stylesheet" href="assets/refinements.css" />
   <link rel="stylesheet" href="assets/navigation.css" />
+  <link rel="stylesheet" href="assets/project-motion.css" />
+  <script src="assets/project-motion.js" defer></script>
+  <script type="module" src="assets/particle-monogram.js"></script>
   <script src="assets/translations.js" defer></script>
 
   <!-- Google tag (gtag.js) -->
@@ -113,6 +116,10 @@
             <button class="lang-btn" type="button" data-lang="en" aria-pressed="true" lang="en">English</button>
             <button class="lang-btn" type="button" data-lang="es" aria-pressed="false" lang="es">Español</button>
           </div>
+        </div>
+        <div class="hero-art" aria-hidden="true">
+          <img src="assets/kc-digital-monogram.svg" alt="" />
+          <canvas></canvas>
         </div>
         <h1 class="hero-name">
           <span class="name-line"><span data-i18n="home.headline1">Websites that</span></span>
@@ -195,7 +202,7 @@
         <p class="work-lead" data-i18n="home.workIntro">See how a shopper places an order, a homeowner requests a quote, and a map brings separate data feeds into one view.</p>
       </div>
 
-      <div class="work-grid">
+      <div class="work-grid" data-project-gallery>
         <article class="pcard wide reveal" id="jk-lingerie">
           <div class="pcard-media"><img src="assets/jk.webp" alt="JK Lingerie e-commerce storefront designed by Kevin Cromley" loading="lazy" /></div>
           <div class="pcard-body">

@@ -50,6 +50,8 @@
       <link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="assets/brand.css" />
     <link rel="stylesheet" href="assets/navigation.css" />
+    <link rel="stylesheet" href="assets/project-motion.css" />
+    <script src="assets/project-motion.js" defer></script>
   </head>
 
   <body class="brand-page">
@@ -85,18 +87,20 @@
           </div>
 
           <!-- Cards grid -->
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-8 anim-stagger">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-8 anim-stagger" data-project-gallery>
 
             <!-- Card: SD Hauling -->
             <div class="tilt-card portfolio-card">
               <a href="https://sdhaulinganddemo.com" target="_blank" rel="noopener" class="block" aria-label="SD Hauling and Demo">
                 <div class="portfolio-media">
-                  <img
-                    src="assets/sdhd.webp"
-                    alt="SD Hauling and Demo website"
-                    class="w-full object-cover"
-                    style="aspect-ratio: 16/9;"
-                  />
+                  <div class="project-image">
+                    <img
+                      src="assets/sdhd.webp"
+                      alt="SD Hauling and Demo website"
+                      class="w-full object-cover"
+                      style="aspect-ratio: 16/9;"
+                    />
+                  </div>
                   <div class="portfolio-overlay">
                     <h3 data-i18n="portfolio.sdhd.title">SD Hauling &amp; Demo</h3>
                     <p data-i18n="portfolio.sdhd.body">Bilingual service pages, local SEO, and Google Ads for a San Diego hauling crew.</p>
@@ -125,12 +129,14 @@
             <!-- Card: Omni — Live Map App -->
             <a href="https://www.omniscients.net" target="_blank" rel="noopener" class="tilt-card portfolio-card block" aria-label="Omni Live Map App">
               <div class="portfolio-media">
-                <img
-                  src="assets/Omni.webp"
-                  alt="Omni live interactive map web app"
-                  class="w-full object-cover"
-                  style="aspect-ratio: 16/9;"
-                />
+                <div class="project-image">
+                  <img
+                    src="assets/Omni.webp"
+                    alt="Omni live interactive map web app"
+                    class="w-full object-cover"
+                    style="aspect-ratio: 16/9;"
+                  />
+                </div>
                 <div class="portfolio-overlay">
                   <h3 data-i18n="portfolio.omni.title">Omni — Live Map</h3>
                   <p data-i18n="portfolio.omni.body">Custom software that brings highway cameras and live flight activity into one map.</p>
@@ -147,12 +153,14 @@
             <!-- Card: Meat Connection -->
             <a href="https://meat-connection.vercel.app/" target="_blank" rel="noopener" class="tilt-card portfolio-card block" aria-label="Meat Connection">
               <div class="portfolio-media">
-                <img
-                  src="assets/wagyu.webp"
-                  alt="Meat Connection premium wagyu distributor landing page"
-                  class="w-full object-cover"
-                  style="aspect-ratio: 16/9;"
-                />
+                <div class="project-image">
+                  <img
+                    src="assets/wagyu.webp"
+                    alt="Meat Connection premium wagyu distributor landing page"
+                    class="w-full object-cover"
+                    style="aspect-ratio: 16/9;"
+                  />
+                </div>
                 <div class="portfolio-overlay">
                   <h3 data-i18n="portfolio.meat.title">Meat Connection</h3>
                   <p data-i18n="portfolio.meat.body">Landing page for a premium Wagyu distributor in Mexico. Hand-coded with semantic HTML, Schema.org structured data, and WhatsApp quote integration.</p>
@@ -169,12 +177,14 @@
             <!-- Card 2: JK Lingerie -->
             <a href="https://jklingerie.com" target="_blank" rel="noopener" class="tilt-card portfolio-card block" aria-label="JK Lingerie">
               <div class="portfolio-media">
-                <img
-                  src="assets/jk.webp"
-                  alt="JK Lingerie e-commerce website"
-                  class="w-full object-cover"
-                  style="aspect-ratio: 16/9;"
-                />
+                <div class="project-image">
+                  <img
+                    src="assets/jk.webp"
+                    alt="JK Lingerie e-commerce website"
+                    class="w-full object-cover"
+                    style="aspect-ratio: 16/9;"
+                  />
+                </div>
                 <div class="portfolio-overlay">
                   <h3 data-i18n="portfolio.jk.title">JK Lingerie</h3>
                   <p data-i18n="portfolio.jk.body">Full e-commerce store built with React and Redux. Product catalog, cart, and checkout — fully bilingual.</p>
@@ -195,12 +205,14 @@
             <!-- Card 3: Rolando Village Bid -->
             <a href="https://rolandovillagebid.com" target="_blank" rel="noopener" class="tilt-card portfolio-card block" aria-label="Rolando Village Bid">
               <div class="portfolio-media">
-                <img
-                  src="assets/rolando.webp"
-                  alt="Rolando Village Bid website"
-                  class="w-full object-cover"
-                  style="aspect-ratio: 16/9;"
-                />
+                <div class="project-image">
+                  <img
+                    src="assets/rolando.webp"
+                    alt="Rolando Village Bid website"
+                    class="w-full object-cover"
+                    style="aspect-ratio: 16/9;"
+                  />
+                </div>
                 <div class="portfolio-overlay">
                   <h3 data-i18n="portfolio.rv.title">Rolando Village BID</h3>
                   <p data-i18n="portfolio.rv.body">Business improvement district site for the Rolando Village neighborhood. Built with WordPress.</p>
@@ -221,13 +233,15 @@
             <!-- Card: Kinmberly Cuevas -->
             <a href="https://kinmberlycuevas.com" target="_blank" rel="noopener" class="tilt-card portfolio-card block" aria-label="Kinmberly Cuevas">
               <div class="portfolio-media">
-                <img
-                  src="assets/kinmberly-cuevas.webp"
-                  alt="Kinmberly Cuevas clinical psychology website"
-                  class="w-full object-cover"
-                  style="aspect-ratio: 16/9;"
-                  loading="lazy"
-                />
+                <div class="project-image">
+                  <img
+                    src="assets/kinmberly-cuevas.webp"
+                    alt="Kinmberly Cuevas clinical psychology website"
+                    class="w-full object-cover"
+                    style="aspect-ratio: 16/9;"
+                    loading="lazy"
+                  />
+                </div>
                 <div class="portfolio-overlay">
                   <h3 data-i18n="portfolio.kinmberly.title">Kinmberly Cuevas</h3>
                   <p data-i18n="portfolio.kinmberly.body">A welcoming Spanish-language website for a clinical psychology practice in Tijuana.</p>
