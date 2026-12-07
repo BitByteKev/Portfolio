@@ -11,7 +11,8 @@
     link: card.matches('a') ? card : card.querySelector('a[href]')
   }));
   const motion = matchMedia('(prefers-reduced-motion: no-preference)');
-  const wide = matchMedia('(min-width: 901px) and (min-height: 520px)');
+  const enoughHeight = matchMedia('(min-height: 520px)');
+  const stacked = matchMedia('(max-width: 900px)');
   const mouse = matchMedia('(hover: hover) and (pointer: fine)');
   let preview;
   let slides;
@@ -39,7 +40,7 @@
       screen.append(img);
       return img;
     });
-    gallery.append(preview);
+    gallery.prepend(preview);
 
     preview.addEventListener('pointermove', event => {
       if (!mouse.matches || event.pointerType === 'touch') return;
@@ -68,7 +69,10 @@
     }
 
     const stage = preview.getBoundingClientRect();
-    const middle = stage.top + stage.height / 2;
+    // On phones the captions pass below the sticky image. On desktop they pass beside it.
+    const middle = stacked.matches
+      ? stage.bottom + (innerHeight - stage.bottom) * 0.4
+      : stage.top + stage.height / 2;
     const centers = chapters.map(({ card }) => {
       const rect = card.getBoundingClientRect();
       return rect.top + rect.height / 2;
@@ -110,7 +114,7 @@
   function configure() {
     cancelAnimationFrame(frame);
     frame = 0;
-    pinned = motion.matches && wide.matches;
+    pinned = motion.matches && enoughHeight.matches;
     if (pinned && !preview) makePreview();
     if (preview) preview.hidden = !pinned;
     gallery.classList.toggle('with-stage', pinned);
@@ -119,6 +123,11 @@
   }
 
   gallery.style.setProperty('--project-count', chapters.length);
+  const header = document.querySelector('.unified-header');
+  new ResizeObserver(() => {
+    gallery.style.setProperty('--gallery-header-height', header.offsetHeight + 'px');
+    schedule();
+  }).observe(header);
   new IntersectionObserver(([entry]) => {
     onscreen = entry.isIntersecting;
     schedule();
@@ -127,7 +136,7 @@
   // The legacy portfolio page scrolls its body, the homepage scrolls its document.
   document.addEventListener('scroll', schedule, { capture: true, passive: true });
   window.addEventListener('resize', schedule);
-  wide.addEventListener('change', configure);
+  enoughHeight.addEventListener('change', configure);
   motion.addEventListener('change', configure);
   configure();
 })();
