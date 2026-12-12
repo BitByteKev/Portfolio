@@ -98,3 +98,5 @@ blockquote{font-size:1.35rem;line-height:1.4}
 /* Keep the SDHD navigation and results row visible together. */
 #sd-hauling .pcard-media{aspect-ratio:2630/1652}
 #sd-hauling img{transform:none}
+#rolando .pcard-media{aspect-ratio:3024/1718}
+#rolando img{transform:none}
