@@ -329,6 +329,20 @@ window.I18N = {
     "home.previews": "Selected project previews",
     "contact.pageTitle": "Get a Custom Quote | KC Digital",
     "contact.title": "Get a custom quote",
+    "contact.privacy": "We use your details to reply, prepare a quote and manage your project.",
+
+    // Website privacy policy
+    "privacy.link": "Privacy policy",
+    "privacy.pageTitle": "Privacy Policy | KC Digital",
+    "privacy.contents": "On this page",
+    "privacy.messages": "Quotes and messages",
+    "privacy.visits": "Website visits",
+    "privacy.tracking": "Cookies and tracking",
+    "privacy.retention": "Data retention",
+    "privacy.requests": "Privacy requests",
+    "privacy.updates": "Policy updates",
+    "privacy.top": "Back to top",
+    "nav.menu": "Menu",
 
     // Language switcher
     "lang.label": "Language",
@@ -661,6 +675,20 @@ window.I18N = {
     "home.previews": "Vistas previas de los proyectos",
     "contact.pageTitle": "Solicita una cotización | KC Digital",
     "contact.title": "Solicita una cotización",
+    "contact.privacy": "Usamos tus datos para responderte, preparar una cotización y gestionar tu proyecto.",
+
+    // Website privacy policy
+    "privacy.link": "Política de privacidad",
+    "privacy.pageTitle": "Política de privacidad | KC Digital",
+    "privacy.contents": "En esta página",
+    "privacy.messages": "Cotizaciones y mensajes",
+    "privacy.visits": "Visitas al sitio",
+    "privacy.tracking": "Cookies y seguimiento",
+    "privacy.retention": "Conservación de datos",
+    "privacy.requests": "Solicitudes de privacidad",
+    "privacy.updates": "Cambios en la política",
+    "privacy.top": "Volver arriba",
+    "nav.menu": "Menú",
 
     // Language switcher
     "lang.label": "Idioma",

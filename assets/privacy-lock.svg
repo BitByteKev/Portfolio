@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 372">
+  <defs>
+    <linearGradient id="edge" x2=".84" y2="1">
+      <stop stop-color="#abffda"/>
+      <stop offset=".38" stop-color="#0be18a"/>
+      <stop offset=".73" stop-color="#0a8755"/>
+      <stop offset="1" stop-color="#45ffaf"/>
+    </linearGradient>
+    <linearGradient id="face" x2=".5" y2="1">
+      <stop stop-color="#0d553b"/>
+      <stop offset=".5" stop-color="#06291d"/>
+      <stop offset="1" stop-color="#04130e"/>
+    </linearGradient>
+    <path id="shackle" d="M36 110V69a69 69 0 0 1 138 0v41h-27V69a42 42 0 0 0-84 0v41Z"/>
+    <rect id="body" width="210" height="152" y="105" rx="23"/>
+    <g id="shackle-layers">
+      <use href="#shackle"/>
+      <use href="#shackle" x="3" y="-2"/>
+      <use href="#shackle" x="6" y="-4"/>
+      <use href="#shackle" x="9" y="-6"/>
+    </g>
+    <g id="body-layers">
+      <use href="#body"/>
+      <use href="#body" x="3" y="-2"/>
+      <use href="#body" x="6" y="-4"/>
+      <use href="#body" x="9" y="-6"/>
+    </g>
+  </defs>
+  <g transform="matrix(.96 .22 0 1 34 48)" stroke="url(#edge)" stroke-width="1.35" fill="url(#face)">
+    <g fill-opacity=".35">
+      <use href="#shackle-layers" x="39" y="-26"/>
+      <use href="#shackle-layers" x="27" y="-18"/>
+      <use href="#shackle-layers" x="15" y="-10"/>
+      <use href="#shackle-layers" x="3" y="-2"/>
+    </g>
+    <use href="#shackle" stroke-width="2"/>
+    <g fill-opacity=".38">
+      <use href="#body-layers" x="51" y="-34"/>
+      <use href="#body-layers" x="39" y="-26"/>
+      <use href="#body-layers" x="27" y="-18"/>
+      <use href="#body-layers" x="15" y="-10"/>
+      <use href="#body-layers" x="3" y="-2"/>
+    </g>
+    <use href="#body" stroke-width="2"/>
+    <path d="M96 182a21 21 0 1 1 18 0l6 32H90Z" fill="#12e087" stroke="#9effd4"/>
+  </g>
+</svg>

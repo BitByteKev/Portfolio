@@ -16,6 +16,9 @@
 .enquiry input,.enquiry select,.enquiry textarea{display:block;width:100%;padding:13px 15px;border:1px solid #53665a;border-radius:0;color:var(--cream);background:var(--panel);font:inherit;font-size:16px;color-scheme:dark}
 .enquiry input::placeholder,.enquiry textarea::placeholder{color:#a5aea7}
 .enquiry textarea{resize:vertical;min-height:130px}
+.quote-privacy{font-size:14px;color:var(--cream-60)}
+.quote-privacy a{display:inline-block;color:var(--emerald)}
+.quote-privacy a span{text-decoration:underline;text-underline-offset:3px}
 .enquiry button[type="submit"]{background:var(--emerald);color:var(--ink);font-family:var(--mono);font-size:13px;letter-spacing:.08em;padding:17px 24px;border:1px solid var(--emerald);cursor:pointer}
 .enquiry button[type="submit"]:hover{background:var(--cream);border-color:var(--cream)}
 .contact-page>.site-foot{max-width:none;margin:0;padding:32px clamp(20px,4vw,56px);border-top:1px solid var(--line)}

@@ -45,5 +45,6 @@
 .site-foot a{font-family:inherit;color:#c6c9c1;text-decoration:none;transition:color .2s}
 .site-foot a:hover{color:#12e087}
 .site-foot a:focus-visible{outline:2px solid #12e087;outline-offset:4px}
+.site-foot a[rel="privacy-policy"]{text-transform:uppercase;text-decoration:underline;text-underline-offset:4px}
 .brand-page>.site-foot{width:100%;max-width:none;margin:0;padding:36px clamp(20px,4vw,56px);background:#050807;border-top:1px solid #26352b}
 .brand-page .unified-header .unified-nav a:hover{background:transparent!important}
