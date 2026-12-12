@@ -95,3 +95,6 @@ blockquote{font-size:1.35rem;line-height:1.4}
   .proof-metrics{gap:18px}
   .finale{padding-inline:6%}
 }
+/* Keep the SDHD navigation and results row visible together. */
+#sd-hauling .pcard-media{aspect-ratio:2630/1652}
+#sd-hauling img{transform:none}
