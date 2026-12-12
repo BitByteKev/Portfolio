@@ -21,3 +21,11 @@
 .contact-page>.site-foot{max-width:none;margin:0;padding:32px clamp(20px,4vw,56px);border-top:1px solid var(--line)}
 @media(max-width:760px){.contact-page .contact-main{grid-template-columns:1fr;padding-top:116px;gap:48px}.contact-intro h1{font-size:clamp(52px,11vw,76px)}.contact-lead{font-size:18px}.enquiry-heading h2{font-size:28px}}
 .brand-page.contact-page:has(.unified-header){padding-top:0}
+.contact-page .contact-main{padding-inline:var(--edge);max-width:none}
+.contact-page .btn,.enquiry button[type="submit"]{border-radius:36px;font:600 15px Archivo,Arial,sans-serif;letter-spacing:0;text-transform:none}
+.contact-page .btn{margin:4px 0}
+.enquiry :is(input,textarea,select){border-radius:8px}
+.enquiry{scroll-margin-top:100px}
+.contact-page .tools .lang-btn{background:none}
+.contact-intro,.enquiry,.enquiry form>div{min-width:0}
+@media(max-width:480px){.contact-intro h1{font-size:11vw}}

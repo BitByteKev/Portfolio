@@ -3,6 +3,16 @@
 // ============================================
 window.I18N = {
   en: {
+    "studio.resume": "Résumé",
+    "studio.talk": "Let’s talk",
+    "studio.role": "Web developer & founder of",
+    "studio.work": "View my work",
+    "studio.more": "About me",
+    "studio.all": "Full portfolio",
+    "studio.tech": "Explore my IT projects",
+    "studio.pause": "Pause motion",
+    "studio.play": "Play motion",
+
     // Navigation
     "nav.home": "Home",
     "nav.portfolio": "Portfolio",
@@ -325,6 +335,16 @@ window.I18N = {
   },
 
   es: {
+    "studio.resume": "Currículum",
+    "studio.talk": "Hablemos",
+    "studio.role": "Desarrollador web y fundador de",
+    "studio.work": "Ver proyectos",
+    "studio.more": "Sobre mí",
+    "studio.all": "Portafolio completo",
+    "studio.tech": "Ver mis proyectos de TI",
+    "studio.pause": "Pausar animación",
+    "studio.play": "Activar animación",
+
     // Navigation
     "nav.home": "Inicio",
     "nav.portfolio": "Portafolio",
@@ -568,7 +588,7 @@ window.I18N = {
     "home.work": "Proyectos",
     "home.services": "Servicios",
     "home.certs": "Credenciales",
-    "home.about": "Agencia",
+    "home.about": "Sobre mí",
     "home.contact": "Contacto",
     "home.eyebrow": "Agencia digital independiente · San Diego, CA",
     "home.headline1": "Sitios web que",
@@ -727,3 +747,19 @@ function initI18n() {
 }
 
 document.addEventListener('DOMContentLoaded', initI18n);
+
+// The compact menu shares its state with assistive technology.
+const menuButton = document.querySelector('.unified-header .menu');
+if (menuButton) {
+  const setMenu = open => menuButton.setAttribute('aria-expanded', String(open));
+  menuButton.addEventListener('click', () => setMenu(menuButton.getAttribute('aria-expanded') !== 'true'));
+  document.addEventListener('click', event => {
+    if (!menuButton.contains(event.target)) setMenu(false);
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && menuButton.getAttribute('aria-expanded') === 'true') {
+      setMenu(false);
+      menuButton.focus();
+    }
+  });
+}

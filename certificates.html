@@ -25,19 +25,7 @@
     <meta name="twitter:image" content="https://kcdigital.pro/assets/kc-digital-business-card.png" />
     <meta name="twitter:image:alt" content="Kevin Cromley, KC Digital in San Diego. Bilingual websites, local SEO, Google Ads and IT support. Call or WhatsApp +1 (619) 944-8759." />
     <link rel="icon" type="image/png" href="/assets/favicon-32.png" />
-    <!-- Tailwind -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Three.js -->
-
-    <!-- GSAP + ScrollTrigger -->
-
-
-    <!-- Translations -->
     <script src="assets/translations.js" defer></script>
-    <!-- Custom JS -->
-    <script src="assets/scripts.js" defer></script>
-    <!-- Core CSS -->
-    <link rel="stylesheet" type="text/css" href="assets/styles.css" />
     <!-- Google tag (gtag.js) -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-J76WFEWYQ2"></script>
     <script>
@@ -47,8 +35,8 @@
 
       gtag('config', 'G-J76WFEWYQ2');
     </script>
-      <link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="assets/brand.css" />
+      <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="assets/details.css" />
     <link rel="stylesheet" href="assets/navigation.css" />
   </head>
 
@@ -56,29 +44,33 @@
 
     <!-- ── Navbar ── -->
     <header class="unified-header">
-      <a class="unified-logo" href="index.html"><img src="assets/kc-digital-monogram.svg" alt="" />KC DIGITAL</a>
-      <nav class="unified-nav" aria-label="Main navigation">
-        <a href="index.html#work">Work</a>
-        <a href="index.html#services">Services</a>
-        <a href="index.html#credentials">Certs</a>
-        <a href="contact.html">Contact</a>
-      </nav>
-    </header>
+    <a class="unified-logo" href="index.html"><img src="assets/kc-digital-monogram.svg" alt="" />KC DIGITAL</a>
+    <nav class="unified-nav" id="navigation" aria-label="Main navigation" data-i18n-aria="home.navigation">
+      <a href="index.html#work" data-i18n="home.work">Work</a>
+      <a href="index.html#services" data-i18n="home.services">Services</a>
+      <a href="index.html#kevin" data-i18n="home.about">About</a>
+      <a href="resume.html" data-i18n="studio.resume">Résumé</a>
+    </nav>
+    <div class="tools">
+      <div role="group" aria-label="Language" data-i18n-aria="lang.label">
+        <button class="lang-btn" data-lang="en" lang="en" aria-label="English">EN</button> /
+        <button class="lang-btn" data-lang="es" lang="es" aria-label="Español">ES</button>
+      </div>
+      <a class="talk" href="contact.html"><span data-i18n="studio.talk">Let’s talk</span> ↗</a>
+      <button class="menu" aria-controls="navigation" aria-expanded="false" aria-label="Menu"></button>
+    </div>
+  </header>
 
     <main>
-      <div class="lang-switcher page-language" role="group" aria-label="Language">
-              <button type="button" class="lang-btn" data-lang="en" aria-pressed="false" aria-label="English"><span class="lang-flag">🇺🇸</span>EN</button>
-              <button type="button" class="lang-btn" data-lang="es" aria-pressed="false" aria-label="Español"><span class="lang-flag">🇳🇮</span>ES</button>
-            </div>
       <!-- ── Certificates Section ── -->
       <section id="certificates" class="bg-gray-50 py-16 sm:py-24">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
 
           <!-- Header -->
           <div class="text-center mb-14 anim-fade-up">
-            <h2 class="text-4xl sm:text-5xl font-bold text-orange-400 glow-text mb-4" data-i18n="certspg.heading">
+            <h1 class="text-4xl sm:text-5xl font-bold text-orange-400 glow-text mb-4" data-i18n="certspg.heading">
               My Certificates
-            </h2>
+            </h1>
             <p class="text-gray-600 max-w-2xl mx-auto text-lg leading-relaxed" data-i18n="certspg.subheading">
               Professional certifications in IT support, cybersecurity, and web development.
             </p>
@@ -156,6 +148,7 @@
         <a href="https://www.instagram.com/photos.by.kev.c/" target="_blank" rel="noopener">INSTAGRAM</a>
         <a href="portfolio.html">PORTFOLIO</a>
         <a href="resume.html">RESUME</a>
+        <a href="https://wa.me/16199448759">WHATSAPP</a>
         <span>© 2026 KEVIN CROMLEY</span>
       </footer>
 
