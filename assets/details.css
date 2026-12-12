@@ -33,8 +33,8 @@ p,figcaption{color:#c3c8c4;margin-bottom:14px}
 .project-card img{height:100%}
 #certificates img{object-fit:contain}
 @media(prefers-reduced-motion:no-preference){
-  .project-image img:not([src="assets/sdhd.webp"]){transition:transform .5s}
-  .portfolio-card:hover img:not([src="assets/sdhd.webp"]){transform:scale(1.04)}
+  .project-image img:not([src="assets/sdhd-33b56de9.webp"]){transition:transform .5s}
+  .portfolio-card:hover img:not([src="assets/sdhd-33b56de9.webp"]){transform:scale(1.04)}
 }
 blockquote{border-left:2px solid var(--green);padding-left:20px}
 .flex,.inline-flex{display:flex;gap:14px;align-items:center}
@@ -58,7 +58,7 @@ article .grid p:last-child{margin:0}
 }
 @supports (animation-timeline:view()){
   @media(prefers-reduced-motion:no-preference){
-    .project-image img:not([src="assets/sdhd.webp"]){
+    .project-image img:not([src="assets/sdhd-33b56de9.webp"]){
       animation:project-pan linear both;
       animation-timeline:view();
     }
