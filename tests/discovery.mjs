@@ -68,3 +68,12 @@ test('Maps setup errors remain actionable without displaying Google responses',a
   assert.equal(explain({details:[{reason:'ACCESS_DENIED'}]}),'denied')
   assert.equal(explain({message:'Unexpected private detail'}),'')
 })
+test('Multi-part Mexican addresses and corroborating business domains support a match',()=>{
+ const b={market:'Tijuana',phone:'',name:'Sample Dental',address:'Piso 2, Oficina 4, Boulevard Flores 10122, Tijuana, 22010'}
+ const site={displayName:{text:'Sample Dental'},businessStatus:'OPERATIONAL',formattedAddress:'Blvd Flores 10122, 22010 Tijuana, México',websiteUri:'https://www.example.org/'}
+ assert.equal(interpret(b,[site]).status,'found')
+ const newAddress={...site,formattedAddress:'Tijuana, Mexico'}
+ assert.equal(interpret(b,[newAddress]).status,'uncertain')
+ assert.equal(interpret({...b,website:'http://example.org/'},[newAddress]).status,'found')
+ assert.equal(interpret({...b,website:'http://example.org/'},[{...newAddress,websiteUri:''}]).status,'uncertain')
+})

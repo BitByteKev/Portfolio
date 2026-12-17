@@ -1,10 +1,10 @@
-import {domainURL} from './homepage.mjs'
+import {domainURL,social} from './homepage.mjs'
 
 const words=value=>(value||'').normalize('NFD').toLowerCase().replace(/[\u0300-\u036f]/g,'')
   .replace(/[^a-z0-9]+/g,' ').trim().split(/ +/).filter(Boolean)
 const digits=s=>(s||'').replace(/\D/g,'').slice(-10)
 const terms=s=>words(s).filter(x=>!['llc','inc','corp','of','the','de','la','el','sa','cv'].includes(x))
-const road=s=>words(s.split(',')[0]).filter(x=>x.length>2&&!/^\d+$/.test(x)&&
+const road=s=>words(s).filter(x=>x.length>2&&!/^\d+$/.test(x)&&
   !['street','avenue','ave','road','boulevard','blvd','calle','avenida','drive','suite','unit'].includes(x))
 function confident(row,hit){
   const expected=terms(row.name),candidate=terms(hit.displayName?.text)
@@ -13,13 +13,19 @@ function confident(row,hit){
   const addr=words(hit.formattedAddress)
   const city=row.market==='Tijuana'?addr.includes('tijuana'):
     (addr.includes('diego')||addr.includes('jolla')||addr.includes('ysidro'))
+  const postal=words(row.address).filter(w=>/^\d{5}$/.test(w)).at(-1)
+  if(!city&&!(postal&&addr.includes(postal)))return false
+  const host=domainURL(row.website)?.hostname.replace(/^www\./,'')
+  const profile=domainURL(hit.websiteUri)?.hostname.replace(/^www\./,'')
+  // An independently known official domain can corroborate a positive link,
+  // even when the listing still carries an old office phone number.
+  if(host&&host===profile&&!social(host)&&common.length/expected.length>=.8)return true
   const phone=digits(row.phone)
   const other=digits(hit.internationalPhoneNumber)
   if(phone.length===10&&other.length===10&&phone!==other)return false
-  const number=words(row.address?.split(',')[0]).find(w=>/^\d+$/.test(w))
-  const matchAddress=number&&addr.includes(number)&&road(row.address).some(w=>addr.includes(w))
-  const postal=words(row.address).find(w=>/^\d{5}$/.test(w))
-  if(!city&&!(postal&&addr.includes(postal)))return false
+  const street=(row.address||'').split(',').find(fragment=>!/^(piso|oficina|suite|local|depto)\b/i.test(fragment.trim())&&/\d/.test(fragment))
+  const number=words(street).find(w=>/^\d+$/.test(w))
+  const matchAddress=number&&addr.includes(number)&&road(street).some(w=>addr.includes(w))
   return (phone.length===10&&phone===other)||Boolean(matchAddress&&common.length/expected.length>=.75)
 }
 // Results are live for this review only. Nothing from Google is added to the directory or CRM.
