@@ -32,3 +32,7 @@
 .contact-page .tools .lang-btn{background:none}
 .contact-intro,.enquiry,.enquiry form>div{min-width:0}
 @media(max-width:480px){.contact-intro h1{font-size:11vw}}
+.enquiry button[disabled]{opacity:.7;cursor:wait}
+.quote-status:empty{display:none}
+.quote-status{margin:0;line-height:1.55;font-size:16px;color:var(--emerald);overflow-wrap:anywhere}
+.quote-status[data-state=error]{color:#ffa99d}
