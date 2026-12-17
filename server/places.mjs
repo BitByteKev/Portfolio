@@ -50,16 +50,28 @@ export async function lookupBusiness(row){
     })
     if(!response.ok){
       const payload=await response.json().catch(()=>null)
-      const reason=payload?.error?.details?.find(e=>e.reason)?.reason
-      const issues={SERVICE_DISABLED:'disabled',BILLING_DISABLED:'billing',BILLING_NOT_ACTIVE:'billing',
-        API_KEY_INVALID:'key',API_KEY_SERVICE_BLOCKED:'restriction',API_KEY_HTTP_REFERRER_BLOCKED:'referrer',
-        API_KEY_IP_ADDRESS_BLOCKED:'ip',API_KEY_ANDROID_APP_BLOCKED:'restriction',API_KEY_IOS_APP_BLOCKED:'restriction'}
-      const issue=Object.hasOwn(issues,reason)?issues[reason]:''
-      console.warn('Places lookup unavailable',response.status,issue||'configuration')
+      const issue=explain(payload?.error)
+      const code=payload?.error?.details?.find(e=>e.reason)?.reason
+      console.warn('Places lookup unavailable',response.status,issue||'configuration',
+        /^[A-Z_]{3,60}$/.test(code)?code:'no-reason',payload?.error?.status==='PERMISSION_DENIED'?'denied':'other')
       if(issue)return {status:issue}
       return {status:response.status===429?'limit':[401,403,400].includes(response.status)?'setup':'error'}
     }
     const data=await response.json()
     return interpret(row,data.places||[])
   }catch{return {status:'error'}}
+}
+
+// Google sometimes returns a plain PERMISSION_DENIED with no structured detail.
+// Translate known errors without reflecting Google's body or credential information.
+export function explain(error){
+  const text=[error?.details?.find(e=>e.reason)?.reason,error?.message].join(' ').replaceAll('_',' ')
+  if(/billing|billingNotEnabled/i.test(text))return 'billing'
+  if(/http refer|referrer|referer|browser key/i.test(text))return 'referrer'
+  if(/ip address|ip restriction/i.test(text))return 'ip'
+  if(/not been used|not enabled|service disabled|activate the api|enable.*places api|disabled.*project/i.test(text))return 'disabled'
+  if(/expired|invalid|not valid|unregistered caller|api key not found|key missing/i.test(text))return 'key'
+  if(/not authorized|blocked|permission to use|restricted|not allowed|not permitted|not supported|restricted to/i.test(text))return 'restriction'
+  if(/quota|rate limit/i.test(text))return 'limit'
+  return ''
 }

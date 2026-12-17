@@ -60,3 +60,10 @@ test('A held scan lease prevents a duplicate run',async()=>{
  const db={collection:()=>({updateOne:async()=>{},findOneAndUpdate:async()=>null})}
  assert.deepEqual(await runDiscovery(db,true),{skipped:true})
 })
+test('Maps setup errors remain actionable without displaying Google responses',async()=>{
+  const {explain}=await import('../server/places.mjs')
+  assert.equal(explain({message:'You must enable Billing on the Google Cloud Project'}),'billing')
+  assert.equal(explain({message:'Places API (New) has not been used in project'}),'disabled')
+  assert.equal(explain({details:[{reason:'API_KEY_SERVICE_BLOCKED'}]}),'restriction')
+  assert.equal(explain({message:'Unexpected private detail'}),'')
+})
