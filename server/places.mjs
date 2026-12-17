@@ -49,7 +49,14 @@ export async function lookupBusiness(row){
         locationBias:{circle:{center:mx?{latitude:32.5027,longitude:-117.00371}:{latitude:32.71571,longitude:-117.16472},radius:49000}}})
     })
     if(!response.ok){
-      console.warn('Places lookup unavailable',response.status)
+      const payload=await response.json().catch(()=>null)
+      const reason=payload?.error?.details?.find(e=>e.reason)?.reason
+      const issues={SERVICE_DISABLED:'disabled',BILLING_DISABLED:'billing',BILLING_NOT_ACTIVE:'billing',
+        API_KEY_INVALID:'key',API_KEY_SERVICE_BLOCKED:'restriction',API_KEY_HTTP_REFERRER_BLOCKED:'referrer',
+        API_KEY_IP_ADDRESS_BLOCKED:'ip',API_KEY_ANDROID_APP_BLOCKED:'restriction',API_KEY_IOS_APP_BLOCKED:'restriction'}
+      const issue=Object.hasOwn(issues,reason)?issues[reason]:''
+      console.warn('Places lookup unavailable',response.status,issue||'configuration')
+      if(issue)return {status:issue}
       return {status:response.status===429?'limit':[401,403,400].includes(response.status)?'setup':'error'}
     }
     const data=await response.json()

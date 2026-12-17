@@ -74,7 +74,7 @@ export async function discover(database,sources=[getSanDiego,getTijuana]){
 // A single expiring lease covers cron retries and overlapping operator requests.
 export async function runDiscovery(database,scheduled,options={}){
   const metadata=database.collection('metadata')
-  const now=new Date(),day=now.toISOString().slice(0,10),token=randomUUID()
+  const now=new Date(),day=now.toLocaleDateString('sv-SE',{timeZone:'America/Tijuana'}),token=randomUUID()
   await metadata.updateOne({_id:'discovery'},{$setOnInsert:{until:new Date(0)}},{upsert:true})
   const filter={_id:'discovery',until:{$lte:now}}
   if(scheduled)filter.lastDay={$ne:day}

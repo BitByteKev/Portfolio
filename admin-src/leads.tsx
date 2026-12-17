@@ -33,7 +33,7 @@ export function Discovery({people,t,add,busy,edit}:{people:Row[],t:(s:string)=>s
    const r=await check(row,'homepage')
    if(r.status==='limit'){error(t('Daily site check limit reached.|Límite diario alcanzado.'));return}
    const update=(v:Business)=>v._id===row._id?{...v,audit:r.audit}:v
-   pick(a=>a.map(update));setResults(a=>a&&({...a,items:a.items.map(update)}))
+   pick(a=>a.map(update));refresh()
   }catch{error(t('Site check failed. Try again.|Falló la consulta. Reintenta.'))}
   finally{inspect('')}
  }
@@ -110,7 +110,7 @@ export function Discovery({people,t,add,busy,edit}:{people:Row[],t:(s:string)=>s
     {filters.market==='San Diego'&&field('radius',[['','All distances|Cualquier distancia'],['30','Within 30 mi|Hasta 30 mi'],['5','Within 5 mi|Hasta 5 mi'],['15','Within 15 mi|Hasta 15 mi']],'Distance from downtown San Diego|Distancia al centro de San Diego')}
     {field('sort',[['rank','Opportunities first|Oportunidades primero'],['new','Newest first|Más recientes'],['name','Business name|Nombre del negocio'],...(filters.market==='San Diego'?[['near','Nearest downtown|Cerca del centro']]:[])],'Sort|Ordenar')}
    </div>
-   <small>{t('New means added in the past 7 days. Site checks cover 45 days. A missing link still needs verification.|Nuevos en los últimos 7 días. Análisis de los últimos 45 días. Verifica siempre los enlaces ausentes.')}</small>
+   <small>{t('Select a business to see the findings. Check missing websites on Google Maps before outreach.|Selecciona un negocio para ver los resultados. Verifica los sitios en Google Maps antes de contactar.')}</small>
  </section>
  <section className="card pad prospectList">
    <div className="between"><h2>{loading?t('Searching…|Buscando…'):format(results?.total||0)+t(' listings| registros')}</h2>

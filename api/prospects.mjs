@@ -21,7 +21,7 @@ export default endpoint(async req=>{
     query['audit.outcome']=focus
     query['audit.date']={$gte:fresh}
   }
-  if(focus==='checked')query['audit.date']={$gte:fresh}
+  if(focus==='checked'){query['audit.date']={$gte:fresh};query['audit.outcome']={$in:['clear','minor','redesign']}}
   if(focus==='missing')query.website=''
   if(focus==='email')query.email={$ne:''}
   if(focus==='phone')query.phone={$ne:''}
@@ -36,8 +36,13 @@ export default endpoint(async req=>{
     focus==='redesign'&&params.get('sort')==='rank'?{'audit.score':-1,'audit.date':-1,order:1}:
     params.get('sort')==='near'&&market==='San Diego'?{radius:1,order:1}:
     params.get('sort')==='name'?{name:1,order:1}:{'audit.score':-1,discovered:-1,rank:-1,order:1}
-  const [total,items]=await Promise.all([rows.countDocuments(query), rows.find(query,{projection:{search:0,rank:0,order:0,radius:0}}).sort(sort).skip(page*size).limit(size).toArray()])
+  const [newCount,assessments,total,items]=await Promise.all([
+    rows.countDocuments({discovered:{$gte:recent}}),
+    rows.aggregate([{$match:{'audit.date':{$gte:fresh}}},{$group:{_id:'$audit.outcome',n:{$sum:1}}}]).toArray(),
+    rows.countDocuments(query), rows.find(query,{projection:{search:0,rank:0,order:0,radius:0}}).sort(sort).skip(page*size).limit(size).toArray()])
   const running=job?.until>new Date()
-  const automation={running,last:job?.last,feeds:job?.feeds,error:!!job?.error,maps:!!process.env.GOOGLE_PLACES_API_KEY}
+  const n=key=>assessments.find(r=>r._id===key)?.n||0
+  const counts={new:newCount,checked:n('clear')+n('minor')+n('redesign'),redesign:n('redesign'),unknown:n('unknown')}
+  const automation={running,counts,last:job?.last,feeds:job?.feeds,error:!!job?.error,maps:!!process.env.GOOGLE_PLACES_API_KEY}
   return reply(200,{total,items,page,size,automation,categories:meta.categories,counts:meta.counts,available:meta.total})
 })

@@ -31,6 +31,12 @@ const statusText:Record<string,string>={
   uncertain:'Business match needs review|Verifica la identidad del negocio',
   error:'Live check unavailable|Consulta no disponible',
   setup:'Check your Places API settings|Revisa la configuración de Places API',
+  disabled:'Enable Places API (New) in Google Cloud|Activa Places API (New) en Google Cloud',
+  billing:'Google reports that billing is inactive|Google indica que la facturación está inactiva',
+  key:'Check the Places API key in Vercel|Verifica la clave de Places en Vercel',
+  restriction:'Allow Places API (New) for this server key|Autoriza Places API (New) para esta clave del servidor',
+  referrer:'Google requires a server key for this request|Google requiere una clave de servidor para esta consulta',
+  ip:'Server IP is outside the allowed list|La IP del servidor no está autorizada',
   limit:'Lookup limit reached|Se alcanzó el límite de consultas'
 }
 export const label=(audit:Audit,t:Translate)=>audit.signals.map(s=>t(signals[s]||s)).join(' · ')
@@ -95,7 +101,7 @@ export function Verification({queue,ready,t,close,accept,readOnly}:{queue:Busine
  </dialog>
 }
 type Report={at:string,attempted:number,redesign:number,unknown:number,added:number}
-export type Automation={running:boolean,error?:boolean,last?:Report,feeds?:{cityOK:boolean,mexicoOK:boolean,added:number},maps:boolean}
+export type Automation={counts?:Record<string,number>,running:boolean,error?:boolean,last?:Report,feeds?:{cityOK:boolean,mexicoOK:boolean,added:number},maps:boolean}
 export function Scan({job,t,refresh,choose,focus}:{job?:Automation,t:Translate,refresh:()=>void,choose:(k:string)=>void,focus:string}){
  const [busy,setBusy]=useState(false)
  const [error,fail]=useState('')
@@ -113,10 +119,10 @@ export function Scan({job,t,refresh,choose,focus}:{job?:Automation,t:Translate,r
  const running=busy||job?.running
  const f=job?.feeds,last=job?.last
  const options=[
-   ['new',f?.added,'New prospects|Nuevos prospectos'],
-   ['checked',last?last.attempted-last.unknown:null,'Sites assessed|Sitios evaluados'],
-   ['redesign',last?.redesign,'Redesign candidates|Posibles rediseños'],
-   ['unknown',last?.unknown,'Manual checks|Revisión manual']
+   ['new',job?.counts?.new??f?.added,'New prospects|Nuevos prospectos'],
+   ['checked',job?.counts?.checked??(last?last.attempted-last.unknown:null),'Sites assessed|Sitios evaluados'],
+   ['redesign',job?.counts?.redesign??last?.redesign,'Redesign candidates|Posibles rediseños'],
+   ['unknown',job?.counts?.unknown??last?.unknown,'Manual checks|Revisión manual']
  ] as const
  return <section className="card pad scanStatus">
    <div className="between">
@@ -125,7 +131,7 @@ export function Scan({job,t,refresh,choose,focus}:{job?:Automation,t:Translate,r
     <button className="btn mini" disabled={running||!job} onClick={run}>{running?<LoaderCircle className="spin"/>:<RefreshCw/>}{t(running?'Scanning…|Analizando…':last?'Scan more sites|Analizar más sitios':'Run discovery|Buscar prospectos')}</button>
    </div>
    <div className="scanStats">{options.map(([key,n,title])=><button key={key} aria-pressed={focus===key} onClick={()=>choose(key)}><b>{n??'—'}</b>{t(title)}</button>)}</div>
-   <small>{t('Counts show the latest discovery and website scan. Select a group to see recent results.|Cifras de la última búsqueda y análisis. Selecciona un grupo para ver resultados recientes.')}</small>
+   <small>{t('New prospects from the last 7 days · Website assessments from the last 45 days|Prospectos nuevos de los últimos 7 días · Evaluaciones de los últimos 45 días')}</small>
    <small className="mapNote"><MapPin size={15}/>{job&&!job.maps?t('Places API key missing. Use the Maps links below.|Falta la clave de Places API. Usa los enlaces de Maps.'):t('Google Maps checks businesses with no website on file before you add them · 20 checks per day|Consulta en Google Maps antes de agregar negocios sin sitio registrado · 20 consultas al día')}</small>
    {(job?.error||error)&&<p className="error">{t(error||'Previous scan interrupted. Try again.|El último análisis se interrumpió. Reintenta.')}</p>}
    {f&&(!f.cityOK||!f.mexicoOK)&&<p className="error">{[!f.cityOK&&'San Diego',!f.mexicoOK&&'Tijuana'].filter(Boolean).join(', ')} · {t('Source unavailable on the last run.|Fuente no disponible en la última búsqueda.')}</p>}
