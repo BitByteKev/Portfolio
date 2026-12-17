@@ -41,11 +41,11 @@ test('Location wins over interface preferences and contacts receive tailored mes
  const english=generateDraft({...sd,language:'ES',contact:'Jane Doe'})
  const spanish=generateDraft({...tj,language:'EN'})
  assert.match(english.body,/Hi Jane,/)
- assert.match(english.body,/San Diego.*photos of their yard/)
+ assert.match(english.body,/San Diego.*brand.*yard/)
  assert.match(english.subject,/Sample Landscaping/)
  assert.equal(english.language,'EN')
  assert.equal(spanish.language,'ES')
- assert.match(spanish.body,/Clínica de Ejemplo.*Tijuana.*cita por WhatsApp/)
+ assert.match(spanish.body,/Clínica de Ejemplo.*Tijuana.*marca.*dentista/)
  assert.doesNotMatch(spanish.body,/no tienen|sin sitio/i)
  assert.equal(generateDraft(tj,'EN').language,'EN')
  assert.equal(languageFor({language:'ES'}),'ES')
@@ -58,11 +58,47 @@ test('The CRM preserves a customized bilingual draft as string fields',()=>{
  assert.equal(row.language,'ES')
  assert.equal(row.directoryId,sd._id)
 })
-test('Stale findings and inbound website inquiries avoid inappropriate website pitches',()=>{
+test('Cold drafts leave site diagnostics internal and inbound inquiries still get a reply',()=>{
  const site={...sd,website:'http://example.com',audit:{signals:['mobile','legacy'],date:new Date().toISOString()}}
- assert.match(generateDraft(site).body,/viewport/)
- assert.doesNotMatch(generateDraft({...site,audit:{...site.audit,date:'2000-01-01'}}).body,/viewport/)
+ for(const draft of [generateDraft(site),generateDraft({...site,audit:{...site.audit,date:'2000-01-01'}})]){
+   assert.doesNotMatch(draft.body,/viewport|homepage|website idea|redesign|site health/i)
+   assert.match(draft.body,/yard/)
+ }
  const reply=generateDraft({source:'portfolio',language:'ES',name:'Ejemplo',requestType:'storefront',inquiry:'Private text'})
  assert.match(reply.body,/Gracias.*tienda en línea/)
  assert.doesNotMatch(reply.body,/Private text|sitio web|teléfono móvil/)
+})
+test('Brand lines and customer questions are distinct, short and local across both languages',()=>{
+ for(const category of ['Real estate','Landscaping & tree services','Roofers','Salons & personal care','Accounting & tax','Junk removal & hauling','Plumbers','Auto repair','Restaurants','Other']){
+   for(const row of [sd,tj]){
+     const lead={...row,category}
+     const brand=generateDraft(lead)
+     const trust=generateDraft(lead,brand.language,'trust')
+     assert.notEqual(brand.subject,trust.subject)
+     assert.notEqual(brand.body,trust.body)
+     assert.equal(brand.angle,'brand')
+     assert.equal(trust.angle,'trust')
+     for(const draft of [brand,trust]){
+       assert.ok(draft.body.includes(row.name)&&draft.body.includes(row.market))
+       assert.match(draft.body,/KC Digital/)
+       assert.doesNotMatch(draft.body,/website|sitio web|viewport|redesign|página web|undefined|https?:/i)
+       assert.ok(draft.body.split(/\s+/).length<100)
+       assert.deepEqual(draftFor(asLead(lead,draft)),draft)
+     }
+   }
+ }
+})
+test('Reviewed copy stays with the original name and language while the active edit takes precedence',()=>{
+ const custom={...sd,outreachFor:sd.name,outreachLocale:'EN',
+   brandSubject:'Brand copy',brandBody:'Reviewed line',trustSubject:'Proof',trustBody:'Reviewed story'}
+ assert.equal(generateDraft(custom).body,'Reviewed line')
+ assert.equal(generateDraft(custom,'EN','trust').body,'Reviewed story')
+ assert.doesNotMatch(generateDraft(custom,'ES').body,/Reviewed/)
+ assert.doesNotMatch(generateDraft({...custom,name:'Another business'}).body,/Reviewed/)
+ const changed={...custom,outreachSubject:'New subject',outreachLanguage:'EN',outreachBody:'Kevin’s edit',outreachAngle:'trust'}
+ assert.deepEqual(draftFor(changed),{subject:'New subject',language:'EN',body:'Kevin’s edit',angle:'trust'})
+ assert.equal(draftFor({...changed,outreachBody:''}).body,'')
+ const inbound=generateDraft({...custom,source:'portfolio'},'EN','trust')
+ assert.match(inbound.body,/Thanks for reaching out/)
+ assert.equal(inbound.angle,undefined)
 })

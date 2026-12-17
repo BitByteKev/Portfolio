@@ -35,9 +35,9 @@ export function Editor({edit,data,t,save,close,day,busy}:{edit:Edit,data:Data,t:
        }
      }
      if(['market','name','contact','language'].includes(k)&&r.outreachLanguage){
-       const auto=generateDraft(r,r.outreachLanguage)
+       const auto=generateDraft(r,r.outreachLanguage,r.outreachAngle)
        if(auto.body===r.outreachBody&&auto.subject===r.outreachSubject){
-         Object.assign(a,draftFields(generateDraft(a,k==='language'&&['EN','ES'].includes(value)?value:undefined)))
+         Object.assign(a,draftFields(generateDraft(a,k==='language'&&['EN','ES'].includes(value)?value:k==='market'?undefined:r.outreachLanguage,r.outreachAngle)))
        }
      }
      if(k==='market'&&['Tijuana','San Diego'].includes(value))a.language=value==='Tijuana'?'ES':'EN'
