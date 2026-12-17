@@ -5,3 +5,9 @@ _to_delete/
 # macOS
 .DS_Store
 **/.DS_Store
+.vercel
+.env*
+
+node_modules/
+dist/
+.local/

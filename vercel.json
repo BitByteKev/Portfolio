@@ -1,10 +1,19 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "redirects": [
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
+  "rewrites": [
+    {"source": "/admin", "destination": "/panel/index.html"}
+  ],
+  "headers": [
     {
-      "source": "/admin",
-      "destination": "https://kc-digital-admin-2027.kevincromley2020.chatgpt.site/",
-      "permanent": false
+      "source": "/(admin|panel/.*)",
+      "headers": [
+        {"key":"X-Robots-Tag","value":"noindex, nofollow"},
+        {"key":"Referrer-Policy","value":"no-referrer"},
+        {"key":"Cache-Control","value":"private, no-store"},
+        {"key":"Content-Security-Policy","value":"default-src 'self'; connect-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"}
+      ]
     }
   ]
 }

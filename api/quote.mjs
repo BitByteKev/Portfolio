@@ -1,28 +1,32 @@
-import {createHmac} from "node:crypto";
+import {db} from '../server/db.mjs'
+import {fingerprint,ip,permitted} from '../server/security.mjs'
 
-const inbox = "https://kc-digital-admin-2027.kevincromley2020.chatgpt.site/api/inquiries";
 const formspree = "https://formspree.io/f/mzdypqna";
 const services = new Set(["local-authority", "storefront", "custom-software", "website", "marketing", "it", "other"]);
 const timelines = new Set(["month", "quarter", "flexible"]);
 const noStore = {"Cache-Control":"no-store", "X-Robots-Tag":"noindex"};
 const json = (status,body) => Response.json(body,{status,headers:noStore});
 
-async function deliver(payload) {
-  const token = process.env.KC_SITE_SERVICE_TOKEN;
-  const key = process.env.KC_PORTFOLIO_INTAKE_KEY;
-  if (!token || !key) throw new Error("Missing intake configuration");
-  // Fixed destination. Never forward customer headers or follow redirects with credentials.
-  const res = await fetch(inbox,{
-    method:"POST",redirect:"error",signal:AbortSignal.timeout(8500),
-    headers:{"Content-Type":"application/json","OAI-Sites-Authorization":"Bearer "+token,"X-KC-Intake":key},
-    body:JSON.stringify(payload)
-  });
-  if (res.status===429) return "limited";
-  if (res.status===422) return "invalid";
-  if (!res.ok || !res.headers.get("content-type")?.includes("application/json")) {
-    throw new Error("Intake unavailable");
+async function deliver(quote,req) {
+  const database=await db()
+  const workspaces=database.collection('workspaces')
+  const now=new Date()
+  const id='web-'+fingerprint(JSON.stringify([now.toISOString().slice(0,10),quote.name,quote.email.toLowerCase(),quote.project_type,quote.timeline,quote.message]))
+  const duplicate=()=>workspaces.findOne({_id:'kc',recent:id},{projection:{_id:1}})
+  if(await duplicate())return 'duplicate'
+  if(!await permitted(database,'quotes:'+ip(req),6,3600) ||
+     !await permitted(database,'all-quotes',150,3600))return 'limited'
+  const lead={
+    id,name:quote.name.replaceAll('|','｜'),contact:quote.name.replaceAll('|','｜'),email:quote.email,
+    stage:'lead',source:'portfolio',language:quote.language,received:now.toISOString(),
+    date:now.toLocaleDateString('sv-SE',{timeZone:'America/Tijuana'}),
+    inquiry:quote.message,requestType:quote.project_type,timeline:quote.timeline
   }
-  return (await res.json()).result;
+  const result=await workspaces.updateOne({_id:'kc',recent:{$ne:id},
+    'data.people.4999':{$exists:false},$expr:{$lt:[{$bsonSize:'$data'},3300000]}},
+    {$inc:{version:1},$push:{'data.people':{$each:[lead],$position:0},recent:{$each:[id],$slice:-3600}}})
+  if(result.modifiedCount===1)return 'created'
+  return await duplicate()?'duplicate':'unavailable'
 }
 
 function answer(req,status,language) {
@@ -45,7 +49,8 @@ async function handle(req){
   if(req.method==="GET"){
     // No visitor data is exchanged by this readiness check.
     try{
-      if(await deliver({operation:"ready"})==="ready"){
+      const database=await db()
+      if(process.env.KC_DASHBOARD_KEY && await database.collection('workspaces').findOne({_id:'kc'},{projection:{_id:1}})){
         return Response.json({ready:true},{headers:{"Cache-Control":"public, s-maxage=60","X-Robots-Tag":"noindex"}});
       }
     }catch{console.error("Portfolio intake readiness check failed");}
@@ -70,12 +75,7 @@ async function handle(req){
     !message || message.length>3500 || message.includes("\0"))return answer(req,422,language);
   const quote={name,email,project_type,timeline,message,language};
   try{
-    const key=process.env.KC_PORTFOLIO_INTAKE_KEY;
-    const today=new Date().toISOString().slice(0,10);
-    const hash=value=>createHmac("sha256",key).update(today+"|"+value).digest("hex");
-    const ip=req.headers.get("x-vercel-forwarded-for") || req.headers.get("x-forwarded-for") || "unknown";
-    const result=await deliver({...quote,bucket:hash("ip:"+ip.split(",")[0].trim()),
-      fingerprint:hash("quote:"+JSON.stringify([name,email.toLowerCase(),project_type,timeline,message]))});
+    const result=await deliver(quote,req)
     if(result==="duplicate")return answer(req,200,language);
     if(result==="limited")return answer(req,429,language);
     if(result==="invalid")return answer(req,422,language);

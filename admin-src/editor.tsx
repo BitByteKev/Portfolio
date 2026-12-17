@@ -1,0 +1,162 @@
+"use client"
+import {serviceLabels,timelineLabels} from './portfolio'
+import {useState} from 'react'
+import {Trash2,Check} from 'lucide-react'
+import {type Key,type Data,type Row,ids,stages,categories} from './plan'
+
+export type Edit={key:Key,row:Row}
+export const names:Record<Key,string>={
+  budgets:"Budget|Presupuesto",people:"Contact|Contacto",payments:"Payment|Pago",projects:"Project|Proyecto",tasks:"Task|Tarea",touches:"Outreach|Contacto de ventas",hours:"Time entry|Registro de tiempo",ideas:"Content idea|Idea de contenido",jobs:"Estimate|Presupuesto",goals:"Milestone|Objetivo",services:"Service|Servicio",schedule:"Weekly schedule|Horario semanal",options:"Settings|Configuración"
+}
+export function Editor({edit,data,t,save,close,day,busy}:{edit:Edit,data:Data,t:(s:string)=>string,save:(key:Key,row:Row,remove?:boolean)=>void,close:()=>void,day:string,busy:boolean}){
+ const {key,row}=edit
+ const client=key==='people'&&row.stage==='won'
+ const [r,update]=useState<Row>({...row})
+ const [confirm,setConfirm]=useState(false)
+ const [error,setError]=useState('')
+ const plans=data.services.filter(x=>x.kind==='plan')
+ const packages=data.services.filter(x=>x.kind==='project')
+ const owners=['Kevin',data.options[0].partner,'Both|Ambos']
+ const activePlan=plans.find(x=>x.id===r.plan)
+ const immutable=['services','goals','schedule','options'].includes(key)
+ const linked=key==='people'&&!!row.id&&[...data.payments,...data.projects,...data.touches].some(p=>p.person===row.id)
+ function set(k:string,value:string){
+   const a={...r,[k]:value}
+   if(key==='people'){
+     if(k==='plan'||k==='currency'){
+       const chosen=plans.find(p=>p.id===a.plan)
+       if(chosen){
+         a.currency=a.currency||(r.market==='Tijuana'?'MXN':'USD')
+         a.amount=chosen[a.currency.toLowerCase()]
+         a.start=a.start||day.slice(0,7)
+         a.equivalent=''
+       }
+     }
+     if(k==='market'&&!a.language)a.language=value==='Tijuana'?'ES':'EN'
+   }
+   if(key==='projects'&&(k==='service'||k==='currency')){
+     const service=packages.find(p=>p.id===a.service)
+     if(service)a.amount=service[(a.currency||'USD').toLowerCase()]
+   }
+   if(key==='payments'&&k==='status'&&value==='paid')a.date=day
+   if(key==='payments'&&k==='person'&&a.kind==='plan'){
+      const p=data.people.find(p=>p.id===value)
+      if(p?.plan)Object.assign(a,{currency:p.currency,amount:p.amount,equivalent:p.equivalent})
+   }
+   if(k==='name')delete a.original
+   update(a);setError('')
+ }
+ function input(k:string,label:string,type='text',required=false,full=false,min=0){
+   const v=r[k]||''
+   return <label className={full?'wide':''}>{t(label)}{required?' *':''}<input type={type} autoComplete="off" required={required} value={type==='text'?t(v):v} onChange={e=>set(k,e.target.value)} min={type==='number'?min:undefined} step={type==='number'?'0.01':undefined} max={type==='date'&&(['touches','hours'].includes(key)||k==='date'&&key==='payments'&&r.status==='paid')?day:undefined} maxLength={150}/></label>
+ }
+ function select(k:string,label:string,list:(string|string[])[],required=false,full=false){
+  return <label className={full?'wide':''}>{t(label)}{required?' *':''}<select required={required} value={r[k]||''} onChange={e=>set(k,e.target.value)}>
+   <option value="" disabled={required}>{required?t('Choose…|Seleccionar…'):'—'}</option>
+   {list.map(it=>{const [value,label]=typeof it==='string'?[it,it]:it;return <option key={value} value={value}>{t(label)}</option>})}</select></label>
+ }
+ const who=(required=false)=>select('person','Business|Empresa',data.people.map(p=>[p.id,p.name]),required,true)
+ const owner=select('owner','Owner|Responsable',owners)
+ const title=(label:string)=>input('name',label,'text',true,true)
+ const date=(label:string,required=false)=>input('date',label,'date',required)
+ const amount=(label='Amount|Importe',required=true,convert=true)=><>{select('currency','Currency|Moneda',['USD','MXN'],true)}{input('amount',label,'number',required,false,required ? .01 : 0)}
+ {r.currency==='MXN'&&convert&&<>{input('equivalent','USD equivalent for reporting|Equivalente en USD para informes','number',true,true,.01)}<small className="wide">{t('Enter the USD value agreed for this record. No automatic conversion.|Ingresa el valor en USD acordado. No hay conversión automática.')}</small></>}</>
+ const check=(k:string,label:string)=><label className="checkLine wide"><input type="checkbox" checked={!!r[k]} onChange={e=>set(k,e.target.checked?'yes':'')}/>{t(label)}</label>
+ const type=key==='people'?(client?'Client|Cliente':row.id?'Contact|Contacto':'Lead|Prospecto'):names[key]
+ function commit(){
+    if(confirm){save(key,r,true);return}
+    if(!r.name?.trim()&&['people','tasks','projects','payments','ideas','jobs','options','services','goals','schedule'].includes(key)){setError(t('Enter a name.|Escribe un nombre.'));return}
+    if(key==='people'&&r.plan&&r.end&&r.end<r.start){setError(t('End month must be on or after the start month.|Revisa el mes final.'));return}
+    if(key==='people'&&r.plan&&r.stage!=='won'&&!r.end){setError(t('Set a last billing month or remove the plan before moving this client.|Indica el último mes de cobro o quita el plan antes de mover al cliente.'));return}
+    if(key==='hours'&&+r.amount>24){setError(t('Use 24 hours or less.|Ingresa 24 horas o menos.'));return}
+    if(key==='jobs'&&+r.high<+r.low){setError(t('Check the price range.|Revisa el rango de precio.'));return}
+    if(key==='jobs'&&['Scheduled|Programado','Completed|Terminado','Approved|Aprobado'].includes(r.stage)&&!r.approved){setError(t('Confirm manual review first.|Primero confirma la revisión manual.'));return}
+    save(key,r)
+ }
+ return <form onSubmit={e=>{e.preventDefault();commit()}}>
+   <h2>{!immutable?t(row.id?'Edit |Editar ':'Add |Agregar ')+t(type).toLowerCase():t(type)}</h2>
+   {confirm?<div className="confirm">{t('Delete this record permanently?|¿Eliminar este registro de forma permanente?')} <b>{t(r.name||r.date)}</b></div>:<div className="fields">
+   {key==='people'&&<>
+      {r.source==='portfolio'&&<section className="webQuote wide">
+        <div className="between"><b>kcdigital.pro</b><time>{new Date(r.received).toLocaleString(t('en-US|es-MX'),{timeZone:'America/Tijuana',dateStyle:'medium',timeStyle:'short'})}</time></div>
+        <strong>{t(serviceLabels[r.requestType])} · {t(timelineLabels[r.timeline])}</strong>
+        <p dir="auto">{r.inquiry}</p>
+        {r.email&&<a href={'mailto:'+encodeURIComponent(r.email).replace('%40','@')}>{r.email}</a>}
+      </section>}
+      {r.source==='coast'&&<section className="webQuote wide">
+        <div className="between"><b>Coast Prospect</b><small>{r.sourceRelease}</small></div>
+        <strong>{r.industry}</strong><p>{r.address}</p>
+        {/^https?:\/\//i.test(r.website)&&<a href={r.website} target="_blank" rel="noreferrer">{r.website}</a>}
+        <small>{[r.sourceRelease&&'Overture Maps',r.providers,r.sourceId].filter(Boolean).join(' · ')}</small>
+      </section>}
+      {title('Business name|Empresa')}
+      {select('stage','Stage|Etapa',ids.map((id,i)=>[id,stages[i]]),true)}
+      {select('market','Market|Mercado',['San Diego','Tijuana','Other|Otro'])}
+      {input('contact','Contact name|Nombre de contacto')}{select('language','Language|Idioma',['EN','ES','EN + ES'])}
+      {input('email','Email|Correo','email')}{input('phone','Phone or WhatsApp|Teléfono o WhatsApp','tel')}
+      {owner}{date('Next follow-up|Próximo seguimiento')}
+      {select('service','Service interest|Servicio de interés',packages.map(s=>[s.id,s.name]),false,true)}
+      {(r.stage==='won'||r.plan)&&<>
+      {select('plan','Monthly plan|Plan mensual',plans.map(s=>[s.id,s.name]),false,true)}
+      {activePlan&&<>{amount('Monthly fee|Cuota mensual')}{input('start','First month|Primer mes','month',true)}{input('end','Last month (optional)|Último mes (opcional)','month')}<small className="wide">{t('Plans count toward recurring revenue. Log each payment separately when collected.|El plan cuenta para los ingresos recurrentes. Registra los pagos por separado al cobrarlos.')}</small></>}
+      </>}
+    </>}
+   {key==='payments'&&<>
+     {title('Description|Descripción')}
+     {select('kind','Type|Tipo',[['project','Project|Proyecto'],['plan','Monthly plan|Plan mensual'],['other','Other|Otro']],true)}
+     {select('status','Status|Estado',[['due','Outstanding|Pendiente'],['paid','Collected|Cobrado']],true)}
+     {who()}{amount()}{date(r.status==='due'?'Due date|Vencimiento':'Payment date|Fecha de pago',r.status==='paid')}
+   </>}
+   {key==='projects'&&<>
+     {title('Project name|Nombre del proyecto')}{who()}
+     {select('service','Package|Paquete',packages.map(p=>[p.id,p.name]))}
+     {select('stage','Status|Estado',['Planned|Planeado','In progress|En curso','In review|En revisión','Delivered|Entregado','On hold|En pausa'],true)}
+     {amount('Budget|Presupuesto',false,false)}{date('Due date|Fecha límite')}{owner}
+   </>}
+   {key==='tasks'&&<>
+     {title('Task|Tarea')}{select('category','Category|Categoría',categories,true)}{owner}{date('Due date|Fecha límite')}
+     {select('group','List|Lista',[['launch','First 30 days|Primeros 30 días'],['regular','Ongoing|En curso']],true)}{check('done','Completed|Completada')}
+   </>}
+   {key==='touches'&&<>
+    {who(true)}{date('Contact date|Fecha de contacto',true)}{select('channel','Channel|Canal',['Email','Phone|Llamada','WhatsApp','Social|Redes','In person|En persona'],true)}
+    {owner}{input('next','Next follow-up|Próximo seguimiento','date')}
+    <small className="wide">{t('Logs a completed conversation or message. No messages will be sent.|Registra una conversación o un mensaje previo. No se enviarán mensajes.')}</small>
+   </>}
+   {key==='hours'&&<>{date('Date|Fecha',true)}{input('amount','Hours|Horas','number',true,false,.01)}{input('name','Activity|Actividad','text',true,true)}</>}
+   {key==='ideas'&&<>
+     {title('Video or post title|Título del video o publicación')}{select('stage','Status|Estado',['Idea','Scripting|Guion','Recorded|Grabado','Scheduled|Programado','Published|Publicado'],true)}{date('Publish date|Fecha de publicación')}{select('language','Language|Idioma',['EN','ES','EN + ES'])}{owner}{input('platform','Platforms|Plataformas','text',false,true)}
+   </>}
+   {key==='jobs'&&<>
+     {title('Job or reference|Trabajo o referencia')}{date('Job date|Fecha del trabajo',true)}
+     {select('stage','Status|Estado',['Review|Revisión','Approved|Aprobado','Scheduled|Programado','Completed|Terminado'],true)}
+     {input('photo','Photo link|Enlace a fotos','url',false,true)}
+     {input('items','Visible items|Objetos')}{input('volume','Volume (yd³)|Volumen (yd³)','number')}
+     {input('location','Location|Ubicación')}{input('access','Access|Acceso')}
+     {input('labor','Labor ($)|Mano de obra ($)','number')}{input('disposal','Disposal ($)|Desecho ($)','number')}
+     {input('low','Low estimate ($)|Mínimo ($)','number',true)}{input('high','High estimate ($)|Máximo ($)','number',true)}
+     {check('approved','I reviewed and approved this estimate|Revisé y aprobé este presupuesto')}
+     {input('quote','Final quote ($)|Cotización final ($)','number',!!r.approved)}{input('actual','Actual cost ($)|Costo real ($)','number',r.stage==='Completed|Terminado')}
+   </>}
+   {key==='services'&&<>
+    {title('Service name|Nombre del servicio')}{input('usd','San Diego · USD','number',true)}{input('mxn','Tijuana · MXN','number',true)}
+    {select('plus','Pricing|Precio',[['no','Fixed|Fijo'],['yes','Starting at|Desde']],true)}
+    {r.kind==='plan'&&input('limit','Support hours per month|Horas de soporte al mes','number')}
+   </>}
+   {key==='goals'&&<>{title('Objective|Objetivo')}{input('amount','Target · USD|Meta · USD','number',true,true)}{check('done','Completed|Completado')}</>}
+   {key==='schedule'&&<>{title('Activity|Actividad')}{input('amount','Planned hours|Horas previstas','number',true,true)}</>}
+   {key==='options'&&<>{input('name','Your first name|Tu nombre','text',true)}{input('partner','Partner name|Nombre de tu pareja','text',true)}
+     {input('goal','Monthly goal · USD|Meta mensual · USD','number',true,true,1)}
+     {input('weekly','Contacts per week|Contactos por semana','number',true,false,1)}{input('prospects','Prospect goal|Meta de prospectos','number',true,false,1)}
+     <small className="wide">{t('Assignments are for planning. Only you have access to this dashboard.|Las asignaciones son para planear. Solo tú tienes acceso a este panel.')}</small>
+   </>}
+   {key!=='options'&&<label className="wide">{t(key==='projects'?'Scope & notes|Alcance y notas':key==='services'?'Included services|Servicios incluidos':'Notes|Notas')}<textarea maxLength={4000} rows={3} value={t(r.notes||'')} onChange={e=>set('notes',e.target.value)}/></label>}
+   {linked&&<small className="wide">{t('Linked records exist. To archive this contact, set the stage to Closed.|Hay registros vinculados. Para archivar el contacto selecciona Cerrado.')}</small>}
+   </div>}
+   {error&&<p role="alert" className="error">{error}</p>}
+   <div className="actions">
+    {!immutable&&row.id&&!linked&&!confirm&&<button type="button" aria-label={t("Delete|Eliminar")} className="icon danger" onClick={()=>setConfirm(true)}><Trash2/></button>}
+    <span style={{flex:1}}/><button type="button" className="btn" onClick={()=>confirm?setConfirm(false):close()}>{t("Cancel|Cancelar")}</button>
+    <button disabled={busy} className={'btn '+(confirm?'delete':'primary')} type="submit">{confirm?<Trash2/>:<Check/>}{t(confirm?'Delete|Eliminar':busy?'Saving…|Guardando…':'Save|Guardar')}</button>
+   </div>
+ </form>
+}
