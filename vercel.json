@@ -2,6 +2,8 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
+  "crons": [{"path":"/api/discover","schedule":"0 15 * * *"}],
+  "functions": {"api/discover.mjs":{"maxDuration":240},"api/prospect-review.mjs":{"maxDuration":35}},
   "rewrites": [
     {"source": "/admin", "destination": "/panel/index.html"}
   ],

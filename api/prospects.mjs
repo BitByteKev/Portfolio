@@ -7,12 +7,21 @@ export default endpoint(async req=>{
   const database=await db()
   if(!await session(database,req))return failure()
   const params=new URL(req.url).searchParams
-  const meta=await database.collection('metadata').findOne({_id:'directory'})
+  const metadata=database.collection('metadata')
+  const [meta,job]=await Promise.all(['directory','discovery'].map(_id=>metadata.findOne({_id})))
+  const recent=new Date(Date.now()-7*86400000).toISOString()
+  const fresh=new Date(Date.now()-45*86400000).toISOString()
   const rows=database.collection('directory')
   const query={}
   const market=params.get('market'),category=params.get('category'),focus=params.get('focus')
   if(['Tijuana','San Diego'].includes(market))query.market=market
   if(category&&meta.categories.includes(category))query.category=category
+  if(focus==='new')query.discovered={$gte:recent}
+  if(focus==='redesign'||focus==='unknown'){
+    query['audit.outcome']=focus
+    query['audit.date']={$gte:fresh}
+  }
+  if(focus==='checked')query['audit.date']={$gte:fresh}
   if(focus==='missing')query.website=''
   if(focus==='email')query.email={$ne:''}
   if(focus==='phone')query.phone={$ne:''}
@@ -23,8 +32,12 @@ export default endpoint(async req=>{
   if(words.length)query.$and=words.map(w=>({search:{$regex:w}}))
   const page=Math.max(0,Math.min(2000,parseInt(params.get('page'))||0))
   const size=12
-  const sort=params.get('sort')==='near'&&market==='San Diego'?{radius:1,order:1}:
-    params.get('sort')==='name'?{name:1,order:1}:{rank:-1,order:1}
+  const sort=params.get('sort')==='new'||(focus==='new'&&params.get('sort')==='rank')?{discovered:-1,order:1}:
+    focus==='redesign'&&params.get('sort')==='rank'?{'audit.score':-1,'audit.date':-1,order:1}:
+    params.get('sort')==='near'&&market==='San Diego'?{radius:1,order:1}:
+    params.get('sort')==='name'?{name:1,order:1}:{'audit.score':-1,discovered:-1,rank:-1,order:1}
   const [total,items]=await Promise.all([rows.countDocuments(query), rows.find(query,{projection:{search:0,rank:0,order:0,radius:0}}).sort(sort).skip(page*size).limit(size).toArray()])
-  return reply(200,{total,items,page,size,categories:meta.categories,counts:meta.counts,available:meta.total})
+  const running=job?.until>new Date()
+  const automation={running,last:job?.last,feeds:job?.feeds,error:!!job?.error,maps:!!process.env.GOOGLE_PLACES_API_KEY}
+  return reply(200,{total,items,page,size,automation,categories:meta.categories,counts:meta.counts,available:meta.total})
 })

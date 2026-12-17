@@ -83,8 +83,8 @@ export function Editor({edit,data,t,save,close,day,busy}:{edit:Edit,data:Data,t:
         <p dir="auto">{r.inquiry}</p>
         {r.email&&<a href={'mailto:'+encodeURIComponent(r.email).replace('%40','@')}>{r.email}</a>}
       </section>}
-      {r.source==='coast'&&<section className="webQuote wide">
-        <div className="between"><b>Coast Prospect</b><small>{r.sourceRelease}</small></div>
+      {(r.source==='coast'||r.source==='discovery')&&<section className="webQuote wide">
+        <div className="between"><b>{r.source==='coast'?'Coast Prospect':t('Daily discovery|Prospección diaria')}</b><small>{r.sourceRelease}</small></div>
         <strong>{r.industry}</strong><p>{r.address}</p>
         {/^https?:\/\//i.test(r.website)&&<a href={r.website} target="_blank" rel="noreferrer">{r.website}</a>}
         <small>{[r.sourceRelease&&'Overture Maps',r.providers,r.sourceId].filter(Boolean).join(' · ')}</small>

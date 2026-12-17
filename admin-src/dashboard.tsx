@@ -277,8 +277,8 @@ export default function Dashboard({start,day,hour,revision,capacity,signOut,chan
     {miniStat('Follow-ups due|Seguimientos pendientes',String(followups.length))}
     </div>
     <section className="card pad">
-    {tabs([['all','Open|Abiertos'],['coast','Coast Prospect'],['website',t('Website|Sitio web')+' ('+website.length+')'],['due','Due|Pendientes'],['contact','Contacted|Contactados'],['qualified','Qualified|Calificados'],['proposal','Proposals|Propuestas'],['lost','Closed|Cerrados'],['history','Activity|Actividad']])}
-    {tab==='history'?records('touches',data.touches.filter(r=>matches(r)).sort(sortByDate),r=>join(r.channel,r.owner,r.notes),r=>date(r.date,'MMM d, yyyy')):personTable((tab==='coast'?data.people.filter(p=>p.source==='coast'):tab==='website'?website:tab==='due'?followups:tab==='all'?leads:data.people.filter(r=>r.stage===tab)).filter(r=>matches(r)))}
+    {tabs([['all','Open|Abiertos'],['coast','Lead generation|Prospección'],['website',t('Website|Sitio web')+' ('+website.length+')'],['due','Due|Pendientes'],['contact','Contacted|Contactados'],['qualified','Qualified|Calificados'],['proposal','Proposals|Propuestas'],['lost','Closed|Cerrados'],['history','Activity|Actividad']])}
+    {tab==='history'?records('touches',data.touches.filter(r=>matches(r)).sort(sortByDate),r=>join(r.channel,r.owner,r.notes),r=>date(r.date,'MMM d, yyyy')):personTable((tab==='coast'?data.people.filter(p=>p.source==='coast'||p.source==='discovery'):tab==='website'?website:tab==='due'?followups:tab==='all'?leads:data.people.filter(r=>r.stage===tab)).filter(r=>matches(r)))}
     </section>
    </>
    case 'payments':{

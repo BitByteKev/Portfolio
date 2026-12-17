@@ -1,3 +1,15 @@
+KC Digital prospect research
+Business names, locations and contact details are filtered, normalized, and combined with independent website assessments. Discovery dates reflect when a record was added to this workspace.
+
+City of San Diego, City Treasurer, active Business Tax Certificates
+https://data.sandiego.gov/datasets/business-tax-certificates/
+
+Fuente: INEGI, Directorio Estadístico Nacional de Unidades Económicas (DENUE), Baja California.
+https://www.inegi.org.mx/app/mapa/denue/
+https://www.inegi.org.mx/inegi/terminos.html
+
+Google Maps results are for live verification only and are excluded from saved contacts and CSV exports.
+
 KC Digital combines the Coast Prospect directory with saved CSV exports, normalizes contact fields, removes repeated records and orders the results for prospect research. CSV-only records without a release identifier are labeled separately.
 
 Coast Prospect San Diego directory
