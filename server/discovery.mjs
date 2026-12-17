@@ -22,14 +22,14 @@ export function shortlist(city,mexico,existing){
   return picked
 }
 export async function reviewOne(rows,r){
-  const result=await inspectWebsite(r.website)
+  const result=r.reviewIdentity?{outcome:'unknown',signals:['identity']}:await inspectWebsite(r.website)
   const audit={...result,date:new Date().toISOString()}
   await rows.updateOne({_id:r._id,website:r.website},{$set:{audit}})
   return audit
 }
 export async function auditBatch(rows,limit=24){
   const cutoff=new Date(Date.now()-auditTTL).toISOString()
-  const filter={website:{$ne:''},$or:[{audit:{$exists:false}},{'audit.date':{$lt:cutoff}}]}
+  const filter={website:{$ne:''},reviewIdentity:{$ne:true},$or:[{audit:{$exists:false}},{'audit.date':{$lt:cutoff}}]}
   const list=await rows.find(filter,{projection:{website:1}}).sort({discovered:-1,order:1}).limit(limit*5).toArray()
   const seen=new Set(),queue=[]
   for(const row of list){

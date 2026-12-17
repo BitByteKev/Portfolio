@@ -39,12 +39,13 @@ export async function lookupBusiness(row){
   const key=process.env.GOOGLE_PLACES_API_KEY?.trim()
   if(!key)return {status:'setup'}
   const mx=row.market==='Tijuana'
+  const address=(row.address||row.market).replace(/US-CA/g,'CA').replace(/MX-BCN/g,'BC').replace(/(\d{5})-\d{4}\b/g,'$1')
   try{
     const response=await fetch('https://places.googleapis.com/v1/places:searchText',{
       method:'POST',redirect:'error',signal:AbortSignal.timeout(9500),cache:'no-store',
       headers:{'Content-Type':'application/json','X-Goog-Api-Key':key,
         'X-Goog-FieldMask':'places.displayName,places.formattedAddress,places.internationalPhoneNumber,places.businessStatus,places.websiteUri,places.googleMapsUri,places.attributions'},
-      body:JSON.stringify({textQuery:[row.name,row.address||row.market].join(', '),pageSize:4,
+      body:JSON.stringify({textQuery:[row.name,address].join(', '),pageSize:4,
         regionCode:mx?'MX':'US',languageCode:mx?'es':'en',
         locationBias:{circle:{center:mx?{latitude:32.5027,longitude:-117.00371}:{latitude:32.71571,longitude:-117.16472},radius:49000}}})
     })
@@ -73,5 +74,6 @@ export function explain(error){
   if(/expired|invalid|not valid|unregistered caller|api key not found|key missing/i.test(text))return 'key'
   if(/not authorized|blocked|permission to use|restricted|not allowed|not permitted|not supported|restricted to/i.test(text))return 'restriction'
   if(/quota|rate limit/i.test(text))return 'limit'
+  if(/access denied|permission denied/i.test(text))return 'denied'
   return ''
 }

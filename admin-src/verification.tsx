@@ -7,6 +7,7 @@ export type Business=Row&{audit?:Audit}
 type Translate=(s:string)=>string
 type Match={status:string,name?:string,address?:string,website?:string,maps?:string,credits?:{name:string,uri:string}[]}
 const signals:Record<string,string>={
+  identity:'Check that this website belongs to the business|Confirma que el sitio corresponde al negocio',
   mobile:'No device-width mobile viewport|Falta ajuste al ancho de pantalla móvil',
   title:'No page title|Página sin título',description:'No search description|Sin descripción para buscadores',
   legacy:'Outdated layout tags|Etiquetas de diseño antiguas',
@@ -30,6 +31,7 @@ const statusText:Record<string,string>={
   unmatched:'No matching profile found|No se encontró un perfil',
   uncertain:'Business match needs review|Verifica la identidad del negocio',
   error:'Live check unavailable|Consulta no disponible',
+  denied:'Google denied this request (403 ACCESS_DENIED)|Google denegó la consulta (403 ACCESS_DENIED)',
   setup:'Check your Places API settings|Revisa la configuración de Places API',
   disabled:'Enable Places API (New) in Google Cloud|Activa Places API (New) en Google Cloud',
   billing:'Google reports that billing is inactive|Google indica que la facturación está inactiva',
@@ -62,6 +64,7 @@ export function Verification({queue,ready,t,close,accept,readOnly}:{queue:Busine
    check(row,'maps',controller.signal).then(v=>{if(!controller.signal.aborted)show(v)}).catch(()=>{if(!controller.signal.aborted)show({status:'error'})})
    return ()=>controller.abort()
  },[row,retry])
+ const manual=!!match&&!['found','absent','closed'].includes(match.status)
  const last=index===queue.length-1
  function next(include:boolean){
    const all=include?[...approved,row]:approved
@@ -81,10 +84,12 @@ export function Verification({queue,ready,t,close,accept,readOnly}:{queue:Busine
       {match.name&&<div>{match.name}<small>{match.address}</small></div>}
       {match.website&&<a className="verifiedUrl" href={match.website} target="_blank" rel="noreferrer"><Globe2 size={16}/>{match.website}</a>}
       {match.credits?.map((c,i)=>c.uri?<a key={i} href={c.uri} rel="noreferrer" target="_blank">{c.name}</a>:<small key={i}>{c.name}</small>)}
-      {match.status==='error'&&<button className="textLink" onClick={()=>{show(undefined);bump(retry+1)}}><RefreshCw size={14}/>{t('Try again|Reintentar')}</button>}
+      {manual&&<a className="btn mini" target="_blank" rel="noreferrer" href={mapsLink(row)}>{t('Review this location in Google Maps|Revisar la ubicación en Google Maps')} <ExternalLink size={14}/></a>}
+      {['error','denied','setup','restriction','billing','disabled','referrer','ip','key'].includes(match.status)&&<button className="textLink" onClick={()=>{show(undefined);bump(retry+1)}}><RefreshCw size={14}/>{t('Try again|Reintentar')}</button>}
     </>}
    </section>
    {match&&<p>{match.status==='found'?t('Open the link to confirm it belongs to this business. Consider a redesign instead of a first website.|Abre el enlace para confirmar el negocio. Evalúa un rediseño si ya tiene sitio.'):
+     manual?t('No automatic match confirmed. Compare the name and address in Maps and check for a website before outreach.|No se confirmó la coincidencia. Compara el nombre y la dirección en Maps y revisa si hay un sitio antes de contactar.'):
      match.status==='closed'?t('Confirm the location is open before contacting it.|Confirma que el negocio sigue abierto.'):
      t('A missing link does not prove there is no website. Verify the address and search the business name before outreach.|Un enlace ausente no confirma que no haya sitio. Verifica la dirección y busca el negocio antes de contactarlo.')}</p>}
    <a className="webSearch" href={search} target="_blank" rel="noreferrer"><Search size={15}/>{t('Search the web|Buscar en la web')}</a>
@@ -93,7 +98,7 @@ export function Verification({queue,ready,t,close,accept,readOnly}:{queue:Busine
    <div className="actions">
     {readOnly?<button className="btn primary" onClick={close}>{t('Done|Listo')}</button>:<>
      <button className="btn" onClick={()=>next(false)}>{!last?t('Skip|Omitir'):approved.length?t('Add |Agregar ')+approved.length:t('Cancel|Cancelar')}</button>
-     <button className="btn primary" disabled={!match} onClick={()=>next(true)}>{!last?t('Include & next|Incluir y seguir'):approved.length?t('Add |Agregar ')+(approved.length+1):t('Add to pipeline|Agregar a ventas')}</button>
+     <button className="btn primary" disabled={!match} onClick={()=>next(true)}>{!last?t('Include & next|Incluir y seguir'):approved.length?t('Add |Agregar ')+(approved.length+1):manual?t('Add unverified|Agregar sin verificar'):t('Add to pipeline|Agregar a ventas')}</button>
     </>}
    </div>
    <small className="credit"><a href="/privacy.html#maps" target="_blank" rel="noreferrer">{t('Maps terms & privacy|Términos y privacidad')}</a></small>
