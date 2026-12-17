@@ -77,7 +77,7 @@ export function assess(html,url){
       if(['script','style','noscript','template'].includes(tag))hidden++
       if(tag==='title')title=true
       if(tag==='meta'){
-        if(a.name?.toLowerCase()==='viewport'&&/width\s*=\s*device-width/i.test(a.content))missing.delete('mobile')
+        if(a.name?.toLowerCase()==='viewport'&&/(?:width\s*=\s*device-width|initial-scale\s*=\s*1(?:\.0*)?(?:\s*[,;]|\s*$))/i.test(a.content))missing.delete('mobile')
         if(a.name?.toLowerCase()==='description'&&a.content?.trim())missing.delete('description')
       }
       if(['frameset','marquee','font','center'].includes(tag))legacy=true

@@ -1,4 +1,6 @@
 "use client"
+import {Draft} from './draft'
+import {draftFor,draftFields,generateDraft} from './outreach.mjs'
 import {serviceLabels,timelineLabels} from './portfolio'
 import {useState} from 'react'
 import {Trash2,Check} from 'lucide-react'
@@ -32,7 +34,13 @@ export function Editor({edit,data,t,save,close,day,busy}:{edit:Edit,data:Data,t:
          a.equivalent=''
        }
      }
-     if(k==='market'&&!a.language)a.language=value==='Tijuana'?'ES':'EN'
+     if(['market','name','contact','language'].includes(k)&&r.outreachLanguage){
+       const auto=generateDraft(r,r.outreachLanguage)
+       if(auto.body===r.outreachBody&&auto.subject===r.outreachSubject){
+         Object.assign(a,draftFields(generateDraft(a,k==='language'&&['EN','ES'].includes(value)?value:undefined)))
+       }
+     }
+     if(k==='market'&&['Tijuana','San Diego'].includes(value))a.language=value==='Tijuana'?'ES':'EN'
    }
    if(key==='projects'&&(k==='service'||k==='currency')){
      const service=packages.find(p=>p.id===a.service)
@@ -71,6 +79,9 @@ export function Editor({edit,data,t,save,close,day,busy}:{edit:Edit,data:Data,t:
     if(key==='hours'&&+r.amount>24){setError(t('Use 24 hours or less.|Ingresa 24 horas o menos.'));return}
     if(key==='jobs'&&+r.high<+r.low){setError(t('Check the price range.|Revisa el rango de precio.'));return}
     if(key==='jobs'&&['Scheduled|Programado','Completed|Terminado','Approved|Aprobado'].includes(r.stage)&&!r.approved){setError(t('Confirm manual review first.|Primero confirma la revisión manual.'));return}
+    if(key==='people'&&r.outreachLanguage&&(!r.outreachSubject?.trim()||!r.outreachBody?.trim())){
+      setError(t('Complete the message or reset the draft.|Completa el mensaje o restablece el borrador.'));return
+    }
     save(key,r)
  }
  return <form onSubmit={e=>{e.preventDefault();commit()}}>
@@ -86,9 +97,11 @@ export function Editor({edit,data,t,save,close,day,busy}:{edit:Edit,data:Data,t:
       {(r.source==='coast'||r.source==='discovery')&&<section className="webQuote wide">
         <div className="between"><b>{r.source==='coast'?'Coast Prospect':t('Daily discovery|Prospección diaria')}</b><small>{r.sourceRelease}</small></div>
         <strong>{r.industry}</strong><p>{r.address}</p>
+        {r.qualifiedAt&&<small>{r.website?t('Site health|Puntaje web')+' · '+r.siteHealth+'/100':t('No website found|Sin sitio detectado')} · {r.qualifiedAt.slice(0,10)}</small>}
         {/^https?:\/\//i.test(r.website)&&<a href={r.website} target="_blank" rel="noreferrer">{r.website}</a>}
         <small>{[r.sourceRelease&&'Overture Maps',r.providers,r.sourceId].filter(Boolean).join(' · ')}</small>
       </section>}
+      {r.name?.trim()&&!['won','lost'].includes(r.stage)&&<Draft row={r} draft={draftFor(r)} t={t} inCRM onChange={d=>update({...r,...draftFields(d)})}/>}
       {title('Business name|Empresa')}
       {select('stage','Stage|Etapa',ids.map((id,i)=>[id,stages[i]]),true)}
       {select('market','Market|Mercado',['San Diego','Tijuana','Other|Otro'])}

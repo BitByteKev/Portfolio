@@ -1,3 +1,4 @@
+import {screenBatch} from './qualify.mjs'
 import {randomUUID} from 'node:crypto'
 import {dedupe,getSanDiego,getTijuana} from './sources.mjs'
 import {inspectWebsite,domainURL,social} from './homepage.mjs'
@@ -23,14 +24,14 @@ export function shortlist(city,mexico,existing){
 }
 export async function reviewOne(rows,r){
   const result=r.reviewIdentity?{outcome:'unknown',signals:['identity']}:await inspectWebsite(r.website)
-  const audit={...result,date:new Date().toISOString()}
+  const audit={...result,version:2,date:new Date().toISOString()}
   await rows.updateOne({_id:r._id,website:r.website},{$set:{audit}})
   return audit
 }
 export async function auditBatch(rows,limit=24){
   const cutoff=new Date(Date.now()-auditTTL).toISOString()
-  const filter={website:{$ne:''},reviewIdentity:{$ne:true},$or:[{audit:{$exists:false}},{'audit.date':{$lt:cutoff}}]}
-  const list=await rows.find(filter,{projection:{website:1}}).sort({discovered:-1,order:1}).limit(limit*5).toArray()
+  const filter={website:{$ne:''},reviewIdentity:{$ne:true},$or:[{audit:{$exists:false}},{'audit.date':{$lt:cutoff}},{'audit.version':{$ne:2},'audit.score':{$gte:70}}]}
+  const list=await rows.find(filter,{projection:{website:1}}).sort({'audit.score':-1,discovered:-1,order:1}).limit(limit*5).toArray()
   const seen=new Set(),queue=[]
   for(const row of list){
     const url=domainURL(row.website)
@@ -77,7 +78,7 @@ export async function runDiscovery(database,scheduled,options={}){
   const now=new Date(),day=now.toLocaleDateString('sv-SE',{timeZone:'America/Tijuana'}),token=randomUUID()
   await metadata.updateOne({_id:'discovery'},{$setOnInsert:{until:new Date(0)}},{upsert:true})
   const filter={_id:'discovery',until:{$lte:now}}
-  if(scheduled)filter.lastDay={$ne:day}
+  if(scheduled)filter.screenDay={$ne:day}
   const job=await metadata.findOneAndUpdate(filter,{$set:{token,until:new Date(Date.now()+275000)}})
   if(!job)return {skipped:true}
   const owner={_id:'discovery',token}
@@ -88,9 +89,12 @@ export async function runDiscovery(database,scheduled,options={}){
       feeds=await discover(database,options.sources)
       await metadata.updateOne(owner,{$set:{feeds,lastDay:day}})
     }
-    const batch=await (options.audit||auditBatch)(database.collection('directory'),scheduled||fetchNew?24:12)
-    const last={...batch,at:new Date().toISOString(),added:fetchNew?feeds.added:0}
-    await metadata.updateOne(owner,{$set:{last},$unset:{error:1}})
+    const [batch,screen]=await Promise.all([
+      (options.audit||auditBatch)(database.collection('directory'),scheduled||fetchNew?24:12),
+      (options.screen||screenBatch)(database,scheduled?16:4)
+    ])
+    const last={...batch,screen,at:new Date().toISOString(),added:fetchNew?feeds.added:0}
+    await metadata.updateOne(owner,{$set:{last,...(scheduled?{screenDay:day}:{})},$unset:{error:1}})
     return {last,feeds}
   }catch(e){
     await metadata.updateOne(owner,{$set:{error:true}})

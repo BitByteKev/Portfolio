@@ -3,6 +3,7 @@ import {useState,useEffect,useRef,type ReactNode} from 'react'
 import {format,parseISO,addDays,startOfWeek} from 'date-fns'
 import {es as spanish,enUS} from 'date-fns/locale'
 import {Income} from './income'
+import {draftFor} from './outreach.mjs'
 import {Discovery} from './leads'
 import {Calculator,UserRoundSearch,LogOut,LockKeyhole,LayoutDashboard, UsersRound, Kanban, FolderClosed, Wallet, Layers3, CalendarDays, ListChecks, Map, Clapperboard, ScanLine, Settings2, PanelLeft, Search, Bell, Globe2, ChevronDown, Plus, X, Check, ChevronRight, Pencil, CircleDollarSign, RefreshCw, ContactRound, Target, Clock3, Download, MoreHorizontal, Send, ClipboardList, CircleCheck, AlertCircle, FileText, UserRoundPlus, BriefcaseBusiness, Timer, type LucideIcon} from 'lucide-react'
 import {serviceLabels} from './portfolio'
@@ -212,7 +213,7 @@ export default function Dashboard({start,day,hour,revision,capacity,signOut,chan
     <span>{t(r.market)||'—'}</span>
     <span>{isClient?(service(r.plan)||'—'):<Tag color={['blue','purple','orange','cyan','green','gray'][ids.findIndex(k=>r.stage===k)]}>{t(stages[ids.findIndex(k=>k===r.stage)])}</Tag>}</span>
     <span>{isClient?(r.plan?money(usd(r)):'—'):date(r.date)}</span>
-    {mini?<button aria-label={t('Edit|Editar')} className="icon" onClick={()=>show('people',r)}><MoreHorizontal/></button>:isClient?<button className="textLink" onClick={()=>show('payments',{person:r.id,kind:r.plan?'plan':'project',name:company(r.id)+(r.plan?' · '+service(r.plan):''),...(r.plan?{currency:r.currency,amount:r.amount,equivalent:r.equivalent||''}:{})})}>{t('Log payment|Registrar pago')}</button>:<button className="textLink" onClick={()=>show('touches',{person:r.id})}>{t('Log contact|Registrar contacto')}</button>}
+    {mini?<button aria-label={t('Edit|Editar')} className="icon" onClick={()=>show('people',r)}><MoreHorizontal/></button>:isClient?<button className="textLink" onClick={()=>show('payments',{person:r.id,kind:r.plan?'plan':'project',name:company(r.id)+(r.plan?' · '+service(r.plan):''),...(r.plan?{currency:r.currency,amount:r.amount,equivalent:r.equivalent||''}:{})})}>{t('Log payment|Registrar pago')}</button>:<div className="leadLinks">{!['won','lost'].includes(r.stage)&&<button className="textLink" onClick={()=>show('people',r)}>{t('Draft|Mensaje')} · {draftFor(r).language}</button>}<button className="textLink" onClick={()=>show('touches',{person:r.id})}>{t('Log contact|Registrar contacto')}</button></div>}
    </div>)}
    {!list.length&&empty()}
   </div>
@@ -252,7 +253,7 @@ export default function Dashboard({start,day,hour,revision,capacity,signOut,chan
   switch(page){
    case 'overview':return overview
    case 'prospects':return <>
-    {header('Discover local businesses and add qualified prospects to your pipeline.|Descubre negocios locales y agrega prospectos a ventas.',<button className="btn" onClick={()=>go('leads')}><UsersRound/>{t('Sales pipeline|Ventas')}</button>)}
+    {header('Find local businesses that need a first website or a major update.|Encuentra negocios locales que necesitan su primer sitio o una renovación.',<button className="btn" onClick={()=>go('leads')}><UsersRound/>{t('Sales pipeline|Ventas')}</button>)}
     <Discovery t={t} busy={busy} people={data.people} edit={r=>show('people',r)} add={rows=>{if(rows.length)save('people',rows[0],false,rows)}}/>
    </>
    case 'income':return <>

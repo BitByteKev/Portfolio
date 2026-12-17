@@ -1,0 +1,68 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {assess} from '../server/homepage.mjs'
+import {asLead,generateDraft,draftFor,languageFor} from '../admin-src/outreach.mjs'
+import {record} from '../api/records.mjs'
+import {clearDomains,candidates,screenOne,health,qualifiedFilter} from '../server/qualify.mjs'
+
+const sd={_id:'1',name:'Sample Landscaping',market:'San Diego',phone:'6195550123',address:'101 Example Rd, San Diego',category:'Landscaping & tree services',website:''}
+const tj={...sd,_id:'2',market:'Tijuana',name:'Clínica de Ejemplo',address:'Ejemplo 123, Tijuana',category:'Dentists',phone:'+526645550123'}
+test('Only sufficiently identified independent records without a domain or duplicates get checked',()=>{
+ const list=[sd,tj,{...tj,name:'Other name'}, {...sd,website:'https://example.com'}]
+ assert.deepEqual(candidates(list,[{...sd,_id:'7',name:'Different'}],4),[tj])
+ for(const patch of [{website:'https://example.org'},{phone:''},{name:'Example.com'},{email:'owner@business.example'},{reviewIdentity:true},{dismissed:true}])
+   assert.deepEqual(candidates([{...sd,...patch}],[],5),[])
+})
+test('Possible brand domains and inconclusive DNS checks fail closed',async()=>{
+ assert.equal(await clearDomains(tj,h=>!h.endsWith('.com.mx')),false)
+ assert.equal(await clearDomains(sd,async()=>{throw Error()}),false)
+ assert.equal(await clearDomains(sd,async()=>true),true)
+})
+test('Only an operational Maps match with no website can qualify, without copying Google content',async()=>{
+ for(const status of ['setup','limit','found','error','closed','uncertain','unmatched','absent']){
+   let write
+   await screenOne({updateOne:async(q,v)=>{assert.equal(q.website,'');write=v}},sd,async()=>({status,name:'Unrelated private data'}))
+   assert.equal(!!write.$set.screenedAt,status==='absent')
+   assert.equal(!!write.$unset,status!=='absent')
+   assert.ok(!JSON.stringify(write).includes('Unrelated private data'))
+ }
+})
+test('Site health is the inverse of the penalty, with old scoring versions excluded',()=>{
+ const html='<html><title>Example</title><body><center>This is a sample home page with enough useful content to be reviewed by the scanner.</center><a href="tel:1234">Call</a></body></html>'
+ const poor=assess(html,'https://example.org')
+ const better=assess(html.replace('<html>','<html><meta name="viewport" content="initial-scale=1, minimum-scale=1, maximum-scale=5">'),'https://example.org')
+ const filter=qualifiedFilter(Date.now(),'redesign').$and[1]
+ assert.ok(health(poor.score)<=30&&poor.score>=filter['audit.score'].$gte)
+ assert.equal(filter['audit.version'],2)
+ assert.ok(health(better.score)>30&&!better.signals.includes('mobile'))
+ assert.equal(filter['audit.outcome'],'redesign')
+})
+test('Location wins over interface preferences and contacts receive tailored messages',()=>{
+ const english=generateDraft({...sd,language:'ES',contact:'Jane Doe'})
+ const spanish=generateDraft({...tj,language:'EN'})
+ assert.match(english.body,/Hi Jane,/)
+ assert.match(english.body,/San Diego.*photos of their yard/)
+ assert.match(english.subject,/Sample Landscaping/)
+ assert.equal(english.language,'EN')
+ assert.equal(spanish.language,'ES')
+ assert.match(spanish.body,/Clínica de Ejemplo.*Tijuana.*cita por WhatsApp/)
+ assert.doesNotMatch(spanish.body,/no tienen|sin sitio/i)
+ assert.equal(generateDraft(tj,'EN').language,'EN')
+ assert.equal(languageFor({language:'ES'}),'ES')
+})
+test('The CRM preserves a customized bilingual draft as string fields',()=>{
+ const custom={...generateDraft(sd,'ES'),subject:'Otra idea para su negocio',body:'Hola, ¿les interesa una página web?'}
+ const row=asLead(sd,custom)
+ assert.deepEqual(draftFor(row),custom)
+ assert.ok(record.safeParse(row).success)
+ assert.equal(row.language,'ES')
+ assert.equal(row.directoryId,sd._id)
+})
+test('Stale findings and inbound website inquiries avoid inappropriate website pitches',()=>{
+ const site={...sd,website:'http://example.com',audit:{signals:['mobile','legacy'],date:new Date().toISOString()}}
+ assert.match(generateDraft(site).body,/viewport/)
+ assert.doesNotMatch(generateDraft({...site,audit:{...site.audit,date:'2000-01-01'}}).body,/viewport/)
+ const reply=generateDraft({source:'portfolio',language:'ES',name:'Ejemplo',requestType:'storefront',inquiry:'Private text'})
+ assert.match(reply.body,/Gracias.*tienda en línea/)
+ assert.doesNotMatch(reply.body,/Private text|sitio web|teléfono móvil/)
+})

@@ -98,3 +98,21 @@
 .credit a{font-size:.74rem;color:var(--dim)}
 .checkBusiness .actions{flex-wrap:wrap}
 @media(max-width:780px){.scanStats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.scanStats button{padding:10px 12px;font-size:.8rem}.scanStats b{font-size:1.26rem}.listingRow .verify{margin:auto}.listing .business{min-width:0}.auditBtns{gap:7px}.listingDetail{margin-left:0}.filters select{max-width:100%}.scanStatus{padding:16px}.liveResult{padding:12px}}
+
+.draftBox{display:grid;gap:13px;min-width:0;padding:16px;background:#fff;border:1px solid #d3e8de;border-radius:13px}
+.fields .draftBox{background:#f5fbf8}
+.draftBox strong,.draftActions,.draftLanguages,.draftLink{display:flex;align-items:center;gap:7px}
+.draftBox strong{font-size:.93rem;color:var(--ink)}
+.draftBox .between,.draftActions{flex-wrap:wrap}
+.draftBox label{display:grid;gap:6px;font-size:.84rem;font-weight:540;min-width:0}
+.draftBox textarea{min-height:188px;line-height:1.5}
+.draftLanguages{background:#edf3f0;border-radius:9px;padding:3px;gap:1px}
+.draftLanguages button{padding:6px 12px;border-radius:7px;color:#455c52;font-weight:600;font-size:.8rem}
+.draftLanguages [aria-pressed=true]{background:var(--green);color:white}
+.draftBox .textLink{padding:5px;font-size:.81rem;gap:5px}
+.draftBox small{margin:0}
+.leadLinks{display:grid;justify-items:end;gap:6px;padding-block:9px}
+.leadLinks .textLink{font-size:.8rem;text-align:right}
+.listing .draftLink{padding:4px 0;justify-self:start}
+.contacts .draftLink svg{color:inherit}
+@media(max-width:720px){.listingDetail{margin-left:0;padding:10px}.draftBox{padding:12px}.draftBox textarea{min-height:225px}.draftActions{gap:10px}.draftBox .between{align-items:center;flex-direction:row}}

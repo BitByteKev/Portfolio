@@ -51,13 +51,10 @@ export async function check(row:Row,action:string,signal?:AbortSignal){
  if(!res.ok)throw Error()
  return res.json()
 }
-export function Verification({queue,ready,t,close,accept,readOnly}:{queue:Business[],ready:Business[],t:Translate,close:()=>void,accept:(rows:Business[])=>void,readOnly:boolean}){
+export function Verification({row,t,close}:{row:Business,t:Translate,close:()=>void}){
  const dialog=useRef<HTMLDialogElement>(null)
- const [index,go]=useState(0)
- const [approved,set]=useState(ready)
  const [match,show]=useState<Match>()
  const [retry,bump]=useState(0)
- const row=queue[index]
  useEffect(()=>{const d=dialog.current!;d.showModal();return ()=>d.close()},[])
  useEffect(()=>{
    const controller=new AbortController()
@@ -65,17 +62,11 @@ export function Verification({queue,ready,t,close,accept,readOnly}:{queue:Busine
    return ()=>controller.abort()
  },[row,retry])
  const manual=!!match&&!['found','absent','closed'].includes(match.status)
- const last=index===queue.length-1
- function next(include:boolean){
-   const all=include?[...approved,row]:approved
-   if(last){if(all.length)accept(all);close();return}
-   set(all);show(undefined);go(index+1)
- }
  const search='https://www.google.com/search?q='+encodeURIComponent(row.name+' '+row.market+' '+(row.phone||row.address))
  return <dialog ref={dialog} aria-label={t('Check website|Verificar sitio')} onCancel={e=>{e.preventDefault();close()}}>
   <div className="modal checkBusiness">
    <button aria-label={t('Close|Cerrar')} className="icon x" onClick={close}><X/></button>
-   <small>{t('Website check|Verificación de sitio')} {queue.length>1&&(' · '+(index+1)+' / '+queue.length)}</small>
+   <small>{t('Website check|Verificación de sitio')} </small>
    <h2>{row.name}</h2><small>{row.address||row.market}</small>
    <section aria-live="polite" className="liveResult">
     <div className="between"><b translate="no">Google Maps</b><a href={match?.maps||mapsLink(row)} rel="noreferrer" target="_blank">{t('Open Maps|Abrir Maps')} <ExternalLink size={14}/></a></div>
@@ -94,19 +85,15 @@ export function Verification({queue,ready,t,close,accept,readOnly}:{queue:Busine
      t('A missing link does not prove there is no website. Verify the address and search the business name before outreach.|Un enlace ausente no confirma que no haya sitio. Verifica la dirección y busca el negocio antes de contactarlo.')}</p>}
    <a className="webSearch" href={search} target="_blank" rel="noreferrer"><Search size={15}/>{t('Search the web|Buscar en la web')}</a>
    <small>{t('Live check only. Only the original business record goes into your pipeline.|Consulta en vivo. Solo se guarda la ficha original en ventas.')}</small>
-   {queue.length>1&&<small>{approved.length} {t('selected to add at the end|para agregar al terminar')}</small>}
    <div className="actions">
-    {readOnly?<button className="btn primary" onClick={close}>{t('Done|Listo')}</button>:<>
-     <button className="btn" onClick={()=>next(false)}>{!last?t('Skip|Omitir'):approved.length?t('Add |Agregar ')+approved.length:t('Cancel|Cancelar')}</button>
-     <button className="btn primary" disabled={!match} onClick={()=>next(true)}>{!last?t('Include & next|Incluir y seguir'):approved.length?t('Add |Agregar ')+(approved.length+1):manual?t('Add unverified|Agregar sin verificar'):t('Add to pipeline|Agregar a ventas')}</button>
-    </>}
+    <button className="btn primary" onClick={close}>{t('Done|Listo')}</button>
    </div>
    <small className="credit"><a href="/privacy.html#maps" target="_blank" rel="noreferrer">{t('Maps terms & privacy|Términos y privacidad')}</a></small>
   </div>
  </dialog>
 }
-type Report={at:string,attempted:number,redesign:number,unknown:number,added:number}
-export type Automation={counts?:Record<string,number>,running:boolean,error?:boolean,last?:Report,feeds?:{cityOK:boolean,mexicoOK:boolean,added:number},maps:boolean}
+type Report={screen?:{attempted:number,passed:number,issue:string},at:string,attempted:number,redesign:number,unknown:number,added:number}
+export type Automation={counts?:Record<string,number>,running:boolean,error?:boolean,last?:Report,feeds?:{cityOK:boolean,mexicoOK:boolean,added:number},maps:boolean,mapsLimit:number,maxHealth:number}
 export function Scan({job,t,refresh,choose,focus}:{job?:Automation,t:Translate,refresh:()=>void,choose:(k:string)=>void,focus:string}){
  const [busy,setBusy]=useState(false)
  const [error,fail]=useState('')
@@ -124,20 +111,22 @@ export function Scan({job,t,refresh,choose,focus}:{job?:Automation,t:Translate,r
  const running=busy||job?.running
  const f=job?.feeds,last=job?.last
  const options=[
-   ['new',job?.counts?.new??f?.added,'New prospects|Nuevos prospectos'],
-   ['checked',job?.counts?.checked??(last?last.attempted-last.unknown:null),'Sites assessed|Sitios evaluados'],
-   ['redesign',job?.counts?.redesign??last?.redesign,'Redesign candidates|Posibles rediseños'],
-   ['unknown',job?.counts?.unknown??last?.unknown,'Manual checks|Revisión manual']
+   ['all','Qualified prospects|Prospectos calificados'],
+   ['missing','No website found|Sin sitio detectado'],
+   ['redesign','Low-scoring sites|Sitios con puntaje bajo'],
+   ['new','Checked this week|Revisados esta semana']
  ] as const
  return <section className="card pad scanStatus">
    <div className="between">
     <div><h2>{t('Daily discovery|Prospección diaria')}</h2>
      <small>{t('Every morning · San Diego & Tijuana|Cada mañana · San Diego y Tijuana')}{last&&' · '+t('Last scan |Último análisis ')+stamp(last.at,t)}</small></div>
-    <button className="btn mini" disabled={running||!job} onClick={run}>{running?<LoaderCircle className="spin"/>:<RefreshCw/>}{t(running?'Scanning…|Analizando…':last?'Scan more sites|Analizar más sitios':'Run discovery|Buscar prospectos')}</button>
+    <button className="btn mini" disabled={running||!job} onClick={run}>{running?<LoaderCircle className="spin"/>:<RefreshCw/>}{t(running?'Scanning…|Analizando…':last?'Find more leads|Buscar más':'Run discovery|Buscar prospectos')}</button>
    </div>
-   <div className="scanStats">{options.map(([key,n,title])=><button key={key} aria-pressed={focus===key} onClick={()=>choose(key)}><b>{n??'—'}</b>{t(title)}</button>)}</div>
-   <small>{t('New prospects from the last 7 days · Website assessments from the last 45 days|Prospectos nuevos de los últimos 7 días · Evaluaciones de los últimos 45 días')}</small>
-   <small className="mapNote"><MapPin size={15}/>{job&&!job.maps?t('Places API key missing. Use the Maps links below.|Falta la clave de Places API. Usa los enlaces de Maps.'):t('Google Maps checks businesses with no website on file before you add them · 20 checks per day|Consulta en Google Maps antes de agregar negocios sin sitio registrado · 20 consultas al día')}</small>
+   <div className="scanStats">{options.map(([key,title])=><button key={key} aria-pressed={(focus||'all')===key} onClick={()=>choose(key==='all'?'':key)}><b>{job?.counts?.[key]??'—'}</b>{t(title)}</button>)}</div>
+   <small>{t('Only businesses with no website found in the last 7 days or a site health score of 30/100 or lower in the last 45 days.|Solo negocios sin sitio detectado en los últimos 7 días o con un puntaje web de 30/100 o menos en los últimos 45 días.')}</small>
+   <small className="mapNote"><MapPin size={15}/>{job&&!job.maps?t('Places API key missing. New website checks are paused.|Falta la clave de Places API. Verificaciones en pausa.'):t('Google Maps · up to 20 checks per day, including manual reviews.|Google Maps · hasta 20 consultas diarias, incluidas las manuales.')}</small>
+   {last?.screen&&<small>{t('Last run|Último análisis')} · {last.screen.attempted} {t('Maps checks|consultas en Maps')} · {last.attempted} {t('sites audited|sitios analizados')}</small>}
+   {last?.screen?.issue&&<small className="error">{t(statusText[last.screen.issue]||statusText.error)}</small>}
    {(job?.error||error)&&<p className="error">{t(error||'Previous scan interrupted. Try again.|El último análisis se interrumpió. Reintenta.')}</p>}
    {f&&(!f.cityOK||!f.mexicoOK)&&<p className="error">{[!f.cityOK&&'San Diego',!f.mexicoOK&&'Tijuana'].filter(Boolean).join(', ')} · {t('Source unavailable on the last run.|Fuente no disponible en la última búsqueda.')}</p>}
  </section>

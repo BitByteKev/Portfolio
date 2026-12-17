@@ -1,4 +1,5 @@
 import {z} from 'zod'
+import {qualifiedFilter} from '../server/qualify.mjs'
 import {db} from '../server/db.mjs'
 import {session,validOrigin,reply,failure,endpoint} from '../server/security.mjs'
 const names=['people','payments','projects','tasks','touches','hours','ideas','jobs','goals','services','schedule','options','budgets']
@@ -27,6 +28,19 @@ export default endpoint(async req=>{
     if(new Set(rows.map(r=>r.id)).size!==rows.length||rows.some(r=>!r.id))return failure(422)
     if(rows.some(r=>['amount','equivalent','usd','mxn','quote','actual','weekly','goal','prospects'].some(k=>
       r[k]&&(!Number.isFinite(Number(r[k]))||Number(r[k])<0))))return failure(422)
+  }
+  // Revalidate new imports even from an old open tab or a batch selection.
+  if(data.people.some(p=>p.directoryId)){
+    const current=await workspaces.findOne({_id:'kc',version},{projection:{'data.people':1}})
+    if(!current)return failure(409)
+    const existing=new Map(current.data.people.map(r=>[r.id,r.directoryId]))
+    const imports=data.people.filter(p=>p.directoryId&&existing.get(p.id)!==p.directoryId)
+    if(imports.length){
+      const approved=await database.collection('directory').find({...qualifiedFilter(),_id:{$in:imports.map(r=>r.directoryId)}},
+        {projection:{website:1}}).toArray()
+      const sites=new Map(approved.map(r=>[r._id,r.website]))
+      if(imports.some(p=>!sites.has(p.directoryId)||sites.get(p.directoryId)!==(p.website||'')))return failure(409)
+    }
   }
   // Leads received during an edit increment the same revision and cannot be overwritten.
   const result=await workspaces.updateOne({_id:'kc',version},{$set:{data},$inc:{version:1}})
