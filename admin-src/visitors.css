@@ -1,0 +1,37 @@
+.visitorStats,.visitorGrid{display:grid;gap:var(--gap);grid-template-columns:repeat(3,minmax(0,1fr))}
+.visitorStats .stat strong{margin-bottom:0;font-variant-numeric:tabular-nums}
+.visitorGrid{grid-template-columns:minmax(0,2fr) minmax(260px,1fr);align-items:start}
+.liveIndicator{display:inline-flex;align-items:center;gap:7px;border-radius:20px;background:var(--mint);color:var(--green);padding:5px 10px;font-size:.76rem;font-weight:600}
+.liveIndicator::before{content:"";width:7px;height:7px;background:currentColor;border-radius:50%}
+.visitList table{width:100%;border-collapse:collapse;margin:17px 0 -6px;line-height:1.4;text-align:left}
+.visitList th{font-size:.79rem;color:var(--dim);font-weight:520;padding:3px 10px 11px 0}
+.visitList td{font-size:.88rem;padding:14px 10px 14px 0;color:var(--body);border-top:1px solid var(--faint)}
+.visitList :is(td,th):last-child{white-space:nowrap;text-align:right;padding-right:0;font-variant-numeric:tabular-nums}
+.visitList td b{font-size:.85rem;letter-spacing:.01em;color:var(--ink);font-weight:590}
+.visitList td small{margin-top:2px}
+.visitList td .badge{border-radius:50%}
+.visitorEmpty{display:flex;flex-direction:column;align-items:center;text-align:center;padding:36px 0 54px}
+.visitorEmpty .badge{width:48px;height:48px;border-radius:50%;margin-bottom:15px}
+.visitorEmpty p{margin:6px 0 16px;font-size:.9rem}
+.visitorEmpty a.btn{display:inline-flex;align-items:center;text-decoration:none}
+.pageActivity>div{font-size:.88rem;margin:23px 0 4px;color:var(--body)}
+.pageActivity .track{margin-top:10px}
+@media(max-width:1100px){
+  .visitorGrid{grid-template-columns:1fr}
+}
+@media(max-width:720px){
+  .visitorStats{gap:8px}
+  .visitorStats .stat{justify-content:space-between}
+  .visitorStats .statTitle{flex-direction:column;align-items:start;line-height:1.35;overflow-wrap:anywhere}
+  .visitorStats .stat strong{font-size:1.55rem}
+  .visitList td .badge{display:none}
+  .visitList :is(th,td){font-size:.8rem}
+}
+@media(max-width:480px){
+  .visitorStats .stat{padding:12px 8px}
+  .visitorStats .statTitle{font-size:.78rem}
+  .visitList :is(th,td){padding-right:5px;font-size:.76rem}
+  .visitList td :is(b,small){font-size:.74rem}
+  .visitList th:last-child{white-space:normal}
+  .visitList td:nth-child(2){overflow-wrap:anywhere}
+}

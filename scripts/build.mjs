@@ -1,4 +1,5 @@
 import {build} from 'esbuild'
+import {publicPages} from '../shared/visitors.mjs'
 import {cpSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync} from 'node:fs'
 import {createHash} from 'node:crypto'
 
@@ -11,6 +12,13 @@ for(const entry of readdirSync('.', {withFileTypes:true})){
      (entry.isDirectory() && ['assets','cinematic','js','html','.well-known','KC-Digital-Brand-Kit'].includes(name))){
     cpSync(name,'dist/'+name,{recursive:true,filter:path=>!path.endsWith('.DS_Store')})
   }
+}
+// Add presence only to the public portfolio pages, never privacy or admin.
+const visitTag=createHash('sha256').update(readFileSync('dist/assets/visitors.js')).digest('hex').slice(0,12)
+for(const page of Object.keys(publicPages)){
+  const file='dist/'+page
+  const script='<script defer src="/assets/visitors.js?v='+visitTag+'" data-page="'+page+'" referrerpolicy="origin"></script>'
+  writeFileSync(file,readFileSync(file,'utf8').replace('</head>',script+'\n</head>'))
 }
 cpSync('admin-src/media','dist/panel',{recursive:true})
 await import('./bay.mjs')

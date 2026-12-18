@@ -3,6 +3,7 @@ import {useState,useEffect,useMemo,useRef,type ReactNode} from 'react'
 import {format,parseISO,addDays,startOfWeek} from 'date-fns'
 import {es as spanish,enUS} from 'date-fns/locale'
 import {Income} from './income'
+import {Visitors} from './visitors'
 import {ThemeChoices,ThemeToggle} from './theme'
 import {Brainstorm} from './content'
 import {ideaDefaults,hasContent} from './content.mjs'
@@ -11,14 +12,14 @@ import {Discovery} from './leads'
 import {Review,type Tab as ReviewTab} from './review'
 import {NextSteps} from './next'
 import {queue,ready} from './suggest.mjs'
-import {Sparkles,Calculator,UserRoundSearch,LogOut,LockKeyhole,LayoutDashboard, UsersRound, Kanban, FolderClosed, Wallet, Layers3, CalendarDays, ListChecks, Map, Clapperboard, ScanLine, Settings2, PanelLeft, Search, Bell, Globe2, ChevronDown, Plus, X, Check, ChevronRight, Pencil, CircleDollarSign, RefreshCw, ContactRound, Target, Clock3, Download, MoreHorizontal, Send, ClipboardList, CircleCheck, AlertCircle, FileText, UserRoundPlus, BriefcaseBusiness, Timer, type LucideIcon} from 'lucide-react'
+import {Radio,Sparkles,Calculator,UserRoundSearch,LogOut,LockKeyhole,LayoutDashboard, UsersRound, Kanban, FolderClosed, Wallet, Layers3, CalendarDays, ListChecks, Map, Clapperboard, ScanLine, Settings2, PanelLeft, Search, Bell, Globe2, ChevronDown, Plus, X, Check, ChevronRight, Pencil, CircleDollarSign, RefreshCw, ContactRound, Target, Clock3, Download, MoreHorizontal, Send, ClipboardList, CircleCheck, AlertCircle, FileText, UserRoundPlus, BriefcaseBusiness, Timer, type LucideIcon} from 'lucide-react'
 import {serviceLabels} from './portfolio'
 import {Chart,money} from './chart'
 import {Editor,names,type Edit} from './editor'
 import {agencyPlan,categories,metrics,ids,stages,training,type Data,type Key,type Row,total,usd} from './plan'
 
 const pages=[
- ['overview','Overview|Resumen',LayoutDashboard],['people','Clients|Clientes',UsersRound],['leads','Sales pipeline|Ventas',Kanban],['prospects','Lead generation|Prospección',UserRoundSearch],['outreach','Outreach|Mensajes',Send],['projects','Projects|Proyectos',FolderClosed],['payments','Finances|Finanzas',Wallet],['income','Income calculator|Calculadora',Calculator],['services','Services|Servicios',Layers3],
+ ['overview','Overview|Resumen',LayoutDashboard],['visitors','Visitors|Visitantes',Radio],['people','Clients|Clientes',UsersRound],['leads','Sales pipeline|Ventas',Kanban],['prospects','Lead generation|Prospección',UserRoundSearch],['outreach','Outreach|Mensajes',Send],['projects','Projects|Proyectos',FolderClosed],['payments','Finances|Finanzas',Wallet],['income','Income calculator|Calculadora',Calculator],['services','Services|Servicios',Layers3],
  ['tasks','Tasks|Tareas',ListChecks],['hours','Weekly schedule|Agenda semanal',CalendarDays],['ideas','Content|Contenido',Clapperboard],['goals','Roadmap|Plan anual',Map],
 ] as const
 type Page=typeof pages[number][0]
@@ -284,6 +285,7 @@ export default function Dashboard({start,day,hour,revision,capacity,signOut,chan
  function content(){
   switch(page){
    case 'overview':return overview
+   case 'visitors':return <Visitors t={t} header={header}/>
    case 'prospects':return <>
     {header('Find local businesses that need a first website or a major update.|Encuentra negocios locales que necesitan su primer sitio o una renovación.',<button className="btn" onClick={()=>go('leads')}><UsersRound/>{t('Sales pipeline|Ventas')}</button>)}
     <Discovery t={t} busy={busy} people={data.people} preset={preset} edit={r=>show('people',r)} add={rows=>{if(rows.length)save('people',rows[0],false,rows)}}/>
@@ -450,8 +452,8 @@ export default function Dashboard({start,day,hour,revision,capacity,signOut,chan
    <aside>
     <a href="#overview" onClick={e=>{e.preventDefault();go('overview')}} className="brand"><img src="/panel/favicon.svg" alt="KC"/><span>KC Digital</span></a>
     <nav>
-     <h3>{t('Workspace|Espacio')}</h3>{nav(0,9)}
-     <h3>{t('Planning|Planeación')}</h3>{nav(9,pages.length)}
+     <h3>{t('Workspace|Espacio')}</h3>{nav(0,10)}
+     <h3>{t('Planning|Planeación')}</h3>{nav(10,pages.length)}
     </nav>
     <div className="footnav">
      <button className="nav" title={t('Settings|Configuración')} onClick={()=>{drawer(false);open('options')}}><Settings2/><span>{t('Settings|Configuración')}</span></button>
