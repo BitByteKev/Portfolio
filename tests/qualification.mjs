@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {assess} from '../server/homepage.mjs'
 import {asLead,generateDraft,draftFor,languageFor} from '../admin-src/outreach.mjs'
 import {record} from '../api/records.mjs'
-import {clearDomains,candidates,screenOne,health,qualifiedFilter} from '../server/qualify.mjs'
+import {checkDomains,candidates,screenOne,health,prospectFilter,screenBatch,directoryChanges,reviewDomains} from '../server/qualify.mjs'
 
 const sd={_id:'1',name:'Sample Landscaping',market:'San Diego',phone:'6195550123',address:'101 Example Rd, San Diego',category:'Landscaping & tree services',website:''}
 const tj={...sd,_id:'2',market:'Tijuana',name:'Clínica de Ejemplo',address:'Ejemplo 123, Tijuana',category:'Dentists',phone:'+526645550123'}
@@ -13,25 +13,70 @@ test('Only sufficiently identified independent records without a domain or dupli
  for(const patch of [{website:'https://example.org'},{phone:''},{name:'Example.com'},{email:'owner@business.example'},{reviewIdentity:true},{dismissed:true}])
    assert.deepEqual(candidates([{...sd,...patch}],[],5),[])
 })
-test('Possible brand domains and inconclusive DNS checks fail closed',async()=>{
- assert.equal(await clearDomains(tj,h=>!h.endsWith('.com.mx')),false)
- assert.equal(await clearDomains(sd,async()=>{throw Error()}),false)
- assert.equal(await clearDomains(sd,async()=>true),true)
+test('Indexing makes both markets available immediately and holds conflicting records back',()=>{
+ const duplicate={...sd,_id:'3',name:'Business Two',directoryLead:true,rank:-1}
+ const records=[{...sd,rank:2},duplicate,{...tj,phone:'',email:'sample@gmail.com'}]
+ assert.deepEqual(directoryChanges(records,[]),{add:['1','2'],remove:['3'],total:2})
+ assert.deepEqual(directoryChanges(records,[{directoryId:'1',phone:sd.phone}]).add,['2'])
+ for(const conflict of [{website:'https://sample.org'},{dismissed:true},{reviewIdentity:true},{attemptedAt:'2026-01-01'}]){
+   assert.equal(directoryChanges([{...tj,...conflict},{...tj,_id:'3'}],[]).total,0)
+ }
 })
-test('Only an operational Maps match with no website can qualify, without copying Google content',async()=>{
+test('Domains distinguish a possible website from inconclusive checks',async()=>{
+ assert.equal(await checkDomains(tj,h=>!h.endsWith('.com.mx')),'possible')
+ assert.equal(await checkDomains(sd,async()=>{throw Error()}),'unknown')
+ assert.equal(await checkDomains(sd,async()=>null),'unknown')
+ assert.equal(await checkDomains(sd,async()=>true),'clear')
+})
+test('Daily screening uses both markets without needing Places or its quota',async()=>{
+ const writes=[]
+ const rows={
+   find:({market})=>({sort:()=>({limit:()=>({toArray:async()=>market==='Tijuana'?[tj]:[sd,{...sd,_id:'3'}]})})}),
+   bulkWrite:async ops=>writes.push(...ops.map(op=>op.updateMany))
+ }
+ const db={collection:name=>{assert.equal(name,'directory');return rows}}
+ const report=await screenBatch(db,48,async row=>({'1':'clear','2':'possible','3':'unknown'})[row._id])
+ assert.deepEqual(report,{attempted:3,passed:1,unknown:1})
+ const updates=Object.fromEntries(writes.map(w=>[w.filter._id.$in[0],w.update.$set]))
+ assert.ok(updates['1'].domainCheckedAt)
+ assert.equal(updates['2'].possibleDomain,true)
+ assert.equal(updates['3'].domainCheckedAt,undefined)
+ assert.equal(updates['3'].possibleDomain,undefined)
+})
+test('Individual directory checks need no Maps key and reject stale writes',async()=>{
+ let update
+ const rows={updateOne:async (query,data)=>{assert.equal(query.directoryLead,true);update=data;return {matchedCount:1}}}
+ assert.deepEqual(await reviewDomains(rows,sd,async()=>'clear'),{status:'clear'})
+ assert.ok(update.$set.domainCheckedAt)
+ assert.equal(update.$set.screenedAt,undefined)
+ const recent={...sd,domainCheckedAt:new Date().toISOString()}
+ assert.deepEqual(await reviewDomains(rows,recent,()=>assert.fail()),{status:'checked'})
+ assert.deepEqual(await reviewDomains({updateOne:async()=>({matchedCount:0})},sd,async()=>'possible'),{status:'changed'})
+})
+test('Unsuccessful optional Maps checks leave leads intact and confirmed sites or closures put them on hold',async()=>{
  for(const status of ['setup','limit','found','error','closed','uncertain','unmatched','absent']){
    let write
    await screenOne({updateOne:async(q,v)=>{assert.equal(q.website,'');write=v}},sd,async()=>({status,name:'Unrelated private data'}))
+   if(!['found','closed','absent'].includes(status)){
+     assert.equal(write,undefined)
+     continue
+   }
    assert.equal(!!write.$set.screenedAt,status==='absent')
-   assert.equal(!!write.$unset,status!=='absent')
+   assert.equal(!!write.$unset?.directoryLead,status!=='absent')
    assert.ok(!JSON.stringify(write).includes('Unrelated private data'))
  }
+})
+test('Unchecked directory leads keep their status and never acquire a check date from the import',()=>{
+ const lead=asLead({...sd,checkType:'directory',discovered:new Date().toISOString(),qualifiedAt:''})
+ assert.equal(lead.checkType,'directory')
+ assert.equal(lead.qualifiedAt,'')
+ assert.ok(record.safeParse(lead).success)
 })
 test('Site health is the inverse of the penalty, with old scoring versions excluded',()=>{
  const html='<html><title>Example</title><body><center>This is a sample home page with enough useful content to be reviewed by the scanner.</center><a href="tel:1234">Call</a></body></html>'
  const poor=assess(html,'https://example.org')
  const better=assess(html.replace('<html>','<html><meta name="viewport" content="initial-scale=1, minimum-scale=1, maximum-scale=5">'),'https://example.org')
- const filter=qualifiedFilter(Date.now(),'redesign').$and[1]
+ const filter=prospectFilter().$and[1].$or[1]
  assert.ok(health(poor.score)<=30&&poor.score>=filter['audit.score'].$gte)
  assert.equal(filter['audit.version'],2)
  assert.ok(health(better.score)>30&&!better.signals.includes('mobile'))

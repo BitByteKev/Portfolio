@@ -1,6 +1,6 @@
 import {db} from '../server/db.mjs'
 import {endpoint,reply,failure,validOrigin,session,permitted} from '../server/security.mjs'
-import {allowLookup,screenOne,qualifiedFilter} from '../server/qualify.mjs'
+import {allowLookup,screenOne,prospectFilter,reviewDomains} from '../server/qualify.mjs'
 import {lookupBusiness} from '../server/places.mjs'
 import {reviewOne} from '../server/discovery.mjs'
 
@@ -13,10 +13,14 @@ export default endpoint(async req=>{
   if(raw.length>640)return failure(413)
   let data
   try{data=JSON.parse(raw)}catch{return failure(400)}
-  if(typeof data?.id!=='string'||!data.id||!['maps','homepage'].includes(data.action))return failure(422)
+  if(typeof data?.id!=='string'||!data.id||!['maps','homepage','domains'].includes(data.action))return failure(422)
   const rows=database.collection('directory')
-  const row=await rows.findOne({_id:data.id,...qualifiedFilter()})
+  const row=await rows.findOne({_id:data.id,...prospectFilter()})
   if(!row)return failure(404)
+  if(data.action==='domains'){
+    if(row.website||!row.directoryLead)return failure(422)
+    return reply(200,await reviewDomains(rows,row))
+  }
   if(data.action==='homepage'){
     if(!row.website)return failure(422)
     if(!await permitted(database,'single-homepage',40,86400))return failure(429)

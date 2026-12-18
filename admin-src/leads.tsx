@@ -24,6 +24,7 @@ export function Discovery({people,t,add,busy,edit}:{people:Row[],t:(s:string)=>s
  const [drafts,updateDrafts]=useState<Record<string,Message>>({})
  const [auditing,inspect]=useState('')
  const [auditError,error]=useState('')
+ const [checkNotice,notify]=useState('')
  const refresh=()=>setRetry(n=>n+1)
  useEffect(()=>{
    if(!results?.automation?.running)return
@@ -31,16 +32,26 @@ export function Discovery({people,t,add,busy,edit}:{people:Row[],t:(s:string)=>s
    return ()=>clearTimeout(timer)
  },[results])
  async function scan(row:Business){
-  inspect(row._id);error('')
+  inspect(row._id);error('');notify('')
   try{
-   const r=await check(row,'homepage')
+   const r=await check(row,row.website?'homepage':'domains')
    if(r.status==='limit'){error(t('Daily site check limit reached.|Límite diario alcanzado.'));return}
-   pick(a=>a.filter(v=>v._id!==row._id));refresh()
+   if(!row.website){
+    const notes:Record<string,string>={
+     clear:'No match for likely domains. Check other names before outreach.|Sin coincidencias en dominios probables. Verifica otros nombres antes de contactar.',
+     possible:'Possible domain found. This listing is on hold.|Se encontró un dominio probable. Registro en pausa.',
+     unknown:'Inconclusive check. Review manually or retry in five minutes.|Resultado incierto. Verifica manualmente o reintenta en cinco minutos.'
+    }
+    notify(row.name+' · '+t(notes[r.status]||'Listing updated.|Registro actualizado.'))
+   }
+   if(r.status!=='unknown')pick(a=>a.filter(v=>v._id!==row._id))
+   refresh()
   }catch{error(t('Site check failed. Try again.|Falló la consulta. Reintenta.'))}
   finally{inspect('')}
  }
  const [expanded,expand]=useState('')
  function change(key:string,value:string){
+   notify('');error('')
    const next={...filters,[key]:value}
    if(key==='market'){next.radius='';if(next.sort==='near')next.sort='rank'}
    setPage(0);setFilters(next)
@@ -88,7 +99,7 @@ export function Discovery({people,t,add,busy,edit}:{people:Row[],t:(s:string)=>s
  function csv(){
   const safe=(v:string)=>'"'+(/^\s*[=+@\-\t\r]/.test(v)?"'":'')+v.replaceAll('"','""')+'"'
   const rows=selected.length?selected:results?.items||[]
-  const cols=['name','market','category','phone','email','website','address','sourceId','sourceRelease','providers','qualifiedAt','siteHealth','signals','outreachLanguage','outreachSubject','outreachBody']
+  const cols=['name','market','category','phone','email','website','address','sourceId','sourceRelease','providers','checkType','qualifiedAt','siteHealth','signals','outreachLanguage','outreachSubject','outreachBody']
   const text=[cols.join(','),...rows.map(item=>{
     const row:Row={...item,signals:item.audit?label(item.audit,t):'',...draftFields(message(item))}
     return cols.map(k=>safe(String(row[k]||''))).join(',')
@@ -102,36 +113,38 @@ export function Discovery({people,t,add,busy,edit}:{people:Row[],t:(s:string)=>s
  const pages=Math.ceil((results?.total||0)/12)
  function move(n:number){setPage(n);expand('');document.querySelector('.discover')?.scrollIntoView({block:'start'})}
  return <>
- {review&&<Verification row={review} t={t} close={()=>{pick(a=>a.filter(r=>r._id!==review._id));setReview(undefined);refresh()}}/>}
+ {review&&<Verification row={review} t={t} close={changed=>{if(changed)pick(a=>a.filter(r=>r._id!==review._id));setReview(undefined);refresh()}}/>}
  <Scan t={t} job={results?.automation} refresh={refresh} focus={filters.focus} choose={focus=>{setPage(0);setFilters({...empty,focus:filters.focus===focus?'':focus});expand('')}}/>
  <section className="card discover pad">
-   <div className="between"><h2>{t('Qualified businesses|Negocios calificados')}</h2><button className="textLink" onClick={()=>{setFilters(empty);setPage(0)}}>{t('Clear filters|Quitar filtros')}</button></div>
+   <div className="between"><h2>{t('Local businesses|Negocios locales')}</h2><button className="textLink" onClick={()=>{setFilters(empty);setPage(0)}}>{t('Clear filters|Quitar filtros')}</button></div>
    <div className="markets">{['','San Diego','Tijuana'].map(m=><button key={m} className={m===filters.market?'on':''} onClick={()=>change('market',m)}>{m?<MapPin/>:<Globe2/>}{m||t('All markets|Ambos mercados')} <b>{results?format(m?marketCount(m):results.available):'…'}</b></button>)}</div>
    <label className="filter tall"><Search/><input type="search" placeholder={t('Business, category, ZIP code or neighborhood…|Negocio, giro, código postal o colonia…')} value={filters.q} onChange={e=>change('q',e.target.value)}/></label>
    <div className="filters">
     {field('category',[['','All industries|Todos los sectores'],...(results?.categories||[]).map(c=>[c,c])],'Industry|Sector')}
-    {field('focus',[['','All qualified|Todos los calificados'],['missing','No website found|Sin sitio detectado'],['redesign','Site score ≤ 30|Puntaje web ≤ 30'],['new','Checked in 7 days|Revisados en 7 días'],['email','Has email|Con correo'],['phone','Has phone|Con teléfono']],'Contact filter|Filtro de contacto')}
+    {field('focus',[['','All prospects|Todos los prospectos'],['directory','Needs review|Por revisar'],['missing','No site detected|Sin sitio detectado'],['redesign','Site score ≤ 30|Puntaje web ≤ 30'],['new','Checked in 7 days|Revisados en 7 días'],['email','Has email|Con correo'],['phone','Has phone|Con teléfono']],'Contact filter|Filtro de contacto')}
     {filters.market==='San Diego'&&field('radius',[['','All distances|Cualquier distancia'],['30','Within 30 mi|Hasta 30 mi'],['5','Within 5 mi|Hasta 5 mi'],['15','Within 15 mi|Hasta 15 mi']],'Distance from downtown San Diego|Distancia al centro de San Diego')}
     {field('sort',[['rank','Opportunities first|Oportunidades primero'],['new','Newest first|Más recientes'],['name','Business name|Nombre del negocio'],...(filters.market==='San Diego'?[['near','Nearest downtown|Cerca del centro']]:[])],'Sort|Ordenar')}
    </div>
-   <small>{t('Select a business for its checks and personalized draft. Search once more before sending.|Selecciona un negocio para ver su evaluación y mensaje personalizado. Verifica antes de enviarlo.')}</small>
+   <small>{t('Select a business to review its sources and draft. Confirm the website before reaching out.|Selecciona un negocio para revisar sus fuentes y borrador. Confirma su sitio antes de contactarlo.')}</small>
  </section>
  <section className="card pad prospectList">
    <div className="between"><h2>{loading?t('Searching…|Buscando…'):format(results?.total||0)+t(' listings| registros')}</h2>
     <div className="row">
      <button className="btn mini" onClick={csv} disabled={!selected.length&&(loading||failed||!results?.items.length)}><Download/> CSV</button>
-     <button className="btn primary mini" disabled={busy||!selected.length} onClick={()=>request(selected)}><Plus/>{t('Add selected|Agregar selección')} ({selected.length})</button>
+     <button className="btn primary mini" disabled={busy||!!auditing||!selected.length} onClick={()=>request(selected)}><Plus/>{t('Add selected|Agregar selección')} ({selected.length})</button>
     </div>
    </div>
    <div className="row pickLine"><button className="textLink" disabled={loading||failed||!results?.items.length} onClick={()=>pick([...selected,...(results?.items||[]).filter(r=>!match(r)&&!selected.some(p=>p._id===r._id))])}>{t('Select page|Seleccionar página')}</button>
     {!!selected.length&&<button className="textLink" onClick={()=>pick([])}>{t('Deselect all|Limpiar selección')}</button>}
     <small>{t('Matched by name, email or phone|Coincidencias por nombre, teléfono o correo')}</small>
    </div>
+   {checkNotice&&<small role="status" className="checkNotice">{checkNotice}</small>}
    {auditError&&<small className="error" role="alert">{auditError}</small>}
    {loading?<div className="empty"><LoaderCircle className="spin"/></div>:failed?<div className="empty"><p>{t('Directory unavailable.|Directorio no disponible.')}</p><button className="btn" onClick={()=>setRetry(retry+1)}>{t('Retry|Reintentar')}</button></div>:!results?.items.length?<div className="empty">{t('No matches. Try another filter.|Sin resultados. Prueba otro filtro.')}</div>:results.items.map(r=>{
      const existing=match(r),isOpen=expanded===r._id
      const site=url(r.website),audit=r.audit
-     const verify=()=>setReview(r)
+     const unchecked=r.checkType==='directory'
+     const maps=results.automation.maps
      const draft=message(r)
      const search='https://www.google.com/search?q='+encodeURIComponent(r.name+' '+r.market+' '+(r.phone||r.address))
      return <article className="listing" key={r._id}>
@@ -139,15 +152,19 @@ export function Discovery({people,t,add,busy,edit}:{people:Row[],t:(s:string)=>s
         <input aria-label={r.name} type="checkbox" disabled={!!existing||busy} checked={selected.some(p=>p._id===r._id)} onChange={()=>choose(r)}/>
         <button className="business" onClick={()=>expand(isOpen?'':r._id)} aria-expanded={isOpen}><b>{r.name}</b><small>{r.category} · {r.market}{r.distanceMiles?' · '+Number(r.distanceMiles).toFixed(1)+' mi':''}</small>
          <span className="findings">
-          {site?<span className="tag purple">{t('Site health|Puntaje web')} · {r.siteHealth}/100</span>:<span className="tag green">{t('No website found|Sin sitio detectado')}</span>}
+          {site?<span className="tag purple">{t('Site health|Puntaje web')} · {r.siteHealth}/100</span>:unchecked?<span className="tag orange">{t('Needs review|Por revisar')}</span>:<span className="tag green">{t('No site detected|Sin sitio detectado')}</span>}
          </span>{audit&&audit.signals.length>0&&<small>{t(label(audit,t).split(' · ')[0])}</small>}
         </button>
         <div className="contacts">{r.email&&<a href={'mailto:'+encodeURIComponent(r.email).replace('%40','@')}><Mail/>{r.email}</a>}{r.phone&&<a href={'tel:'+r.phone.replace(/[^0-9+]/g,'')}><Phone/>{r.phone}</a>}<button className="textLink draftLink" onClick={()=>existing?edit(existing):expand(isOpen?'':r._id)}><MessageSquareText/>{t('Draft|Mensaje')} · {draft.language}</button></div>
-        <div>{site?<a className="tag blue" href={site} target="_blank" rel="noreferrer">{t('Website|Sitio web')}</a>:<button className="textLink verify" title={t("Check website on Google Maps|Verificar sitio en Google Maps")} onClick={verify}><MapPin size={14}/> {t('Check|Verificar')}</button>}</div>
-        {existing?<button className="textLink" onClick={()=>edit(existing)}><Check size={14}/>{t('In CRM|Guardado')}</button>:<button className="btn mini" disabled={busy} onClick={()=>request([r])}><Plus/>{t('Lead|Agregar')}</button>}
+        <div>{site?<a className="tag blue" href={site} target="_blank" rel="noreferrer">{t('Website|Sitio web')}</a>:unchecked?
+         <button className="textLink verify" title={t('Check likely domains|Revisar dominios probables')} disabled={!!auditing} onClick={()=>scan(r)}>{auditing===r._id?<LoaderCircle className="spin" size={14}/>:<Globe2 size={14}/>} {t('Check|Revisar')}</button>
+         :maps?<button className="textLink verify" title={t("Check website on Google Maps|Verificar sitio en Google Maps")} onClick={()=>setReview(r)}><MapPin size={14}/> Maps</button>:<a className="textLink" href={search} target="_blank" rel="noreferrer">{t('Search|Buscar')}</a>}</div>
+        {existing?<button className="textLink" onClick={()=>edit(existing)}><Check size={14}/>{t('In CRM|Guardado')}</button>:<button className="btn mini" disabled={busy||auditing===r._id} onClick={()=>request([r])}><Plus/>{t('Lead|Agregar')}</button>}
        </div>
        {isOpen&&<div className="listingDetail"><strong>{r.address||r.market}</strong>
-        {!site&&<small>{stamp(r.qualifiedAt,t)} · {t('No website link on a matching Google Maps profile. No site found in local records or likely domains. A separate website could still exist.|Perfil coincidente de Google Maps sin enlace. No se encontró sitio en registros locales ni dominios probables. Podría existir otro sitio.')}</small>}
+        {unchecked&&<small>{t('No website listed in the directory. Check the business name and address before assuming it needs a first website.|El directorio no incluye sitio web. Confirma el nombre y la dirección antes de ofrecer un primer sitio.')}</small>}
+        {r.checkType==='domain'&&<small>{stamp(r.qualifiedAt,t)} · {t('No website listed and no match for likely domains. The business may use a different domain.|Sin sitio en el directorio ni coincidencias en dominios probables. El negocio podría usar otro dominio.')}</small>}
+        {r.checkType==='profile'&&<small>{stamp(r.qualifiedAt,t)} · {t('No website link on a matching Google Maps profile. A separate website could still exist.|Perfil coincidente de Google Maps sin enlace. Podría existir otro sitio.')}</small>}
         {site&&<a href={site} target="_blank" rel="noreferrer">{site}</a>}
         {r.discovered&&<small>{t('Discovered|Descubierto')} {stamp(r.discovered,t)}{r.registered&&' · '+t('Registry date|Fecha de registro')+' '+r.registered}</small>}
         {audit&&<section className="auditDetail">
@@ -159,7 +176,8 @@ export function Discovery({people,t,add,busy,edit}:{people:Row[],t:(s:string)=>s
         <small>{[r.sourceRelease&&'Overture Maps',r.providers,r.sourceRelease,r.sourceId].filter(Boolean).join(' · ')}</small>
         <div className="row auditBtns">
           {site&&<button className="btn mini" disabled={!!auditing} onClick={()=>scan(r)}>{auditing===r._id?<LoaderCircle className="spin"/>:<Globe2/>}{t(audit?'Recheck site|Revisar de nuevo':'Assess site|Evaluar sitio')}</button>}
-          <button className="btn mini" onClick={verify}><MapPin/>{t('Verify website|Verificar sitio')}</button>
+          {unchecked&&<button className="btn mini" disabled={!!auditing} onClick={()=>scan(r)}><Globe2/>{t('Check domains|Revisar dominios')}</button>}
+          {maps&&<button className="btn mini" onClick={()=>setReview(r)}><MapPin/>{t('Check with Maps|Consultar en Maps')}</button>}
           <a target="_blank" rel="noreferrer" href={search}>{t('Google Search|Buscar en Google')}</a>
           <a target="_blank" rel="noreferrer" href={mapsLink(r)}>{t('Open Google Maps|Abrir Google Maps')}</a>
         </div>

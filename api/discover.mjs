@@ -15,9 +15,9 @@ export default endpoint(async req=>{
   if(scheduled&&!cronAuthorized(req))return failure()
   if(!scheduled&&req.method!=='POST')return failure(405)
   const database=await db()
-  if(!scheduled){
-    if(!validOrigin(req)||!await session(database,req))return failure()
-    if(!await permitted(database,'extra-scan',4,86400))return failure(429)
-  }
-  return reply(200,await runDiscovery(database,scheduled))
+  if(!scheduled&&(!validOrigin(req)||!await session(database,req)))return failure()
+  // Extra homepage crawls keep their existing budget. Domain-only batches
+  // can continue with the same scan lease and per-business freshness window.
+  const skipAudit=!scheduled&&!await permitted(database,'extra-scan',4,86400)
+  return reply(200,await runDiscovery(database,scheduled,{skipAudit}))
 })

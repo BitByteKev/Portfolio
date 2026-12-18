@@ -73,6 +73,6 @@ export function asLead(r,draft=draftFor(r)){
   return {id:crypto.randomUUID(),name:r.name,market:r.market,stage:'lead',language:draft.language,
     source:r.discovered?'discovery':'coast',directoryId:r._id,email:r.email||'',phone:r.phone||'',website:r.website||'',
     address:r.address||'',industry:r.category||'',sourceRelease:r.sourceRelease||'',sourceId:r.sourceId||'',providers:r.providers||'',
-    qualifiedAt:r.qualifiedAt||r.screenedAt||r.audit?.date||'',siteHealth:r.siteHealth||'',auditSignals:r.audit?.signals.join(',')||'',
+    checkType:r.checkType||'',qualifiedAt:r.qualifiedAt??r.screenedAt??r.audit?.date??'',siteHealth:r.siteHealth||'',auditSignals:r.audit?.signals.join(',')||'',
     ...draftFields(draft)}
 }

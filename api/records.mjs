@@ -1,5 +1,5 @@
 import {z} from 'zod'
-import {qualifiedFilter} from '../server/qualify.mjs'
+import {prospectStages,health} from '../server/qualify.mjs'
 import {db} from '../server/db.mjs'
 import {session,validOrigin,reply,failure,endpoint} from '../server/security.mjs'
 const names=['people','payments','projects','tasks','touches','hours','ideas','jobs','goals','services','schedule','options','budgets']
@@ -36,10 +36,20 @@ export default endpoint(async req=>{
     const existing=new Map(current.data.people.map(r=>[r.id,r.directoryId]))
     const imports=data.people.filter(p=>p.directoryId&&existing.get(p.id)!==p.directoryId)
     if(imports.length){
-      const approved=await database.collection('directory').find({...qualifiedFilter(),_id:{$in:imports.map(r=>r.directoryId)}},
-        {projection:{website:1}}).toArray()
-      const sites=new Map(approved.map(r=>[r._id,r.website]))
-      if(imports.some(p=>!sites.has(p.directoryId)||sites.get(p.directoryId)!==(p.website||'')))return failure(409)
+      const approved=await database.collection('directory').aggregate([
+        {$match:{_id:{$in:imports.map(r=>r.directoryId)}}},...prospectStages(),
+        {$project:{website:1,checkType:1,qualifiedAt:1,'audit.score':1}}
+      ]).toArray()
+      const byId=new Map(approved.map(r=>[r._id,r]))
+      for(const lead of imports){
+        const row=byId.get(lead.directoryId)
+        if(!row||row.website!==(lead.website||''))return failure(409)
+        // Only an explicit directory selection can import an unchecked record.
+        if(row.checkType==='directory'&&lead.checkType!=='directory')return failure(409)
+        lead.checkType=row.checkType
+        lead.qualifiedAt=row.qualifiedAt
+        lead.siteHealth=row.website?String(health(row.audit.score)):''
+      }
     }
   }
   // Leads received during an edit increment the same revision and cannot be overwritten.

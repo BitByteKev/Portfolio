@@ -97,7 +97,8 @@ export function Editor({edit,data,t,save,close,day,busy}:{edit:Edit,data:Data,t:
       {(r.source==='coast'||r.source==='discovery')&&<section className="webQuote wide">
         <div className="between"><b>{r.source==='coast'?'Coast Prospect':t('Daily discovery|Prospección diaria')}</b><small>{r.sourceRelease}</small></div>
         <strong>{r.industry}</strong><p>{r.address}</p>
-        {r.qualifiedAt&&<small>{r.website?t('Site health|Puntaje web')+' · '+r.siteHealth+'/100':t('No website found|Sin sitio detectado')} · {r.qualifiedAt.slice(0,10)}</small>}
+        {r.checkType==='directory'&&<small>{t('Website needs review · No site listed in the directory|Sitio por revisar · Sin sitio en el directorio')}</small>}
+        {r.qualifiedAt&&<small>{r.website?t('Site health|Puntaje web')+' · '+r.siteHealth+'/100':t('No site detected|Sin sitio detectado')} · {r.qualifiedAt.slice(0,10)}</small>}
         {/^https?:\/\//i.test(r.website)&&<a href={r.website} target="_blank" rel="noreferrer">{r.website}</a>}
         <small>{[r.sourceRelease&&'Overture Maps',r.providers,r.sourceId].filter(Boolean).join(' · ')}</small>
       </section>}

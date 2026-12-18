@@ -76,7 +76,11 @@
 .scanStats button:nth-child(4) b{color:#9c6121}
 .scanStats button:hover,.scanStats button[aria-pressed=true]{background:#e4faef;box-shadow:inset 0 0 0 1px #37b381;border-color:#37b381}
 .mapNote,.verify,.webSearch,.liveResult a,.liveResult .textLink,.auditBtns,.findings{display:flex;align-items:center;gap:6px}
-.mapNote{margin-top:6px}
+.mapNote,.scanReport{margin-top:6px}
+@media(max-width:460px){.discover .filters select{flex-basis:100%}}
+.checkNotice{background:#f1f8f5;color:#215744;padding:10px 12px;border-radius:9px;margin-bottom:10px;overflow-wrap:anywhere}
+.mapNote svg{flex-shrink:0}
+.findings .tag.orange{background:#fff4de;color:#915410}
 .findings,.auditBtns{flex-wrap:wrap}
 .findings:not(:empty){margin-top:6px}
 .findings .tag{max-width:100%;white-space:normal}

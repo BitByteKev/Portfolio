@@ -39,7 +39,7 @@ const statusText:Record<string,string>={
   restriction:'Allow Places API (New) for this server key|Autoriza Places API (New) para esta clave del servidor',
   referrer:'Google requires a server key for this request|Google requiere una clave de servidor para esta consulta',
   ip:'Server IP is outside the allowed list|La IP del servidor no está autorizada',
-  limit:'Lookup limit reached|Se alcanzó el límite de consultas'
+  limit:'Maps check limit reached. You can still search and save directory leads.|Se alcanzó el límite de Maps. Puedes seguir buscando y guardando prospectos del directorio.'
 }
 export const label=(audit:Audit,t:Translate)=>audit.signals.map(s=>t(signals[s]||s)).join(' · ')
 export const stamp=(iso:string,t:Translate)=>new Date(iso).toLocaleString(t('en-US|es-MX'),{month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZone:'America/Tijuana'})
@@ -51,7 +51,7 @@ export async function check(row:Row,action:string,signal?:AbortSignal){
  if(!res.ok)throw Error()
  return res.json()
 }
-export function Verification({row,t,close}:{row:Business,t:Translate,close:()=>void}){
+export function Verification({row,t,close}:{row:Business,t:Translate,close:(changed:boolean)=>void}){
  const dialog=useRef<HTMLDialogElement>(null)
  const [match,show]=useState<Match>()
  const [retry,bump]=useState(0)
@@ -62,10 +62,11 @@ export function Verification({row,t,close}:{row:Business,t:Translate,close:()=>v
    return ()=>controller.abort()
  },[row,retry])
  const manual=!!match&&!['found','absent','closed'].includes(match.status)
+ const finish=()=>close(!row.website&&!!match&&!manual)
  const search='https://www.google.com/search?q='+encodeURIComponent(row.name+' '+row.market+' '+(row.phone||row.address))
- return <dialog ref={dialog} aria-label={t('Check website|Verificar sitio')} onCancel={e=>{e.preventDefault();close()}}>
+ return <dialog ref={dialog} aria-label={t('Check website|Verificar sitio')} onCancel={e=>{e.preventDefault();finish()}}>
   <div className="modal checkBusiness">
-   <button aria-label={t('Close|Cerrar')} className="icon x" onClick={close}><X/></button>
+   <button aria-label={t('Close|Cerrar')} className="icon x" onClick={finish}><X/></button>
    <small>{t('Website check|Verificación de sitio')} </small>
    <h2>{row.name}</h2><small>{row.address||row.market}</small>
    <section aria-live="polite" className="liveResult">
@@ -86,13 +87,13 @@ export function Verification({row,t,close}:{row:Business,t:Translate,close:()=>v
    <a className="webSearch" href={search} target="_blank" rel="noreferrer"><Search size={15}/>{t('Search the web|Buscar en la web')}</a>
    <small>{t('Live check only. Only the original business record goes into your pipeline.|Consulta en vivo. Solo se guarda la ficha original en ventas.')}</small>
    <div className="actions">
-    <button className="btn primary" onClick={close}>{t('Done|Listo')}</button>
+    <button className="btn primary" onClick={finish}>{t('Done|Listo')}</button>
    </div>
    <small className="credit"><a href="/privacy.html#maps" target="_blank" rel="noreferrer">{t('Maps terms & privacy|Términos y privacidad')}</a></small>
   </div>
  </dialog>
 }
-type Report={screen?:{attempted:number,passed:number,issue:string},at:string,attempted:number,redesign:number,unknown:number,added:number}
+type Report={domains?:{attempted:number,passed:number,unknown:number},at:string,attempted:number,redesign:number,unknown:number,added:number}
 export type Automation={counts?:Record<string,number>,running:boolean,error?:boolean,last?:Report,feeds?:{cityOK:boolean,mexicoOK:boolean,added:number},maps:boolean,mapsLimit:number,maxHealth:number}
 export function Scan({job,t,refresh,choose,focus}:{job?:Automation,t:Translate,refresh:()=>void,choose:(k:string)=>void,focus:string}){
  const [busy,setBusy]=useState(false)
@@ -102,7 +103,7 @@ export function Scan({job,t,refresh,choose,focus}:{job?:Automation,t:Translate,r
    try{
     const res=await fetch('/api/discover',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'})
     if(res.status===401)window.dispatchEvent(new Event('kc-expired'))
-    if(res.status===429)fail('Daily scan limit reached.|Límite diario de análisis alcanzado.')
+    if(res.status===429)fail('Try again later. You can still search and save leads.|Inténtalo más tarde. Puedes seguir buscando y guardando prospectos.')
     else if(!res.ok)throw Error()
     refresh()
    }catch{fail('Check the scan status shortly.|Revisa el estado en unos minutos.')}
@@ -111,22 +112,21 @@ export function Scan({job,t,refresh,choose,focus}:{job?:Automation,t:Translate,r
  const running=busy||job?.running
  const f=job?.feeds,last=job?.last
  const options=[
-   ['all','Qualified prospects|Prospectos calificados'],
-   ['missing','No website found|Sin sitio detectado'],
+   ['all','All prospects|Todos los prospectos'],
+   ['missing','No site detected|Sin sitio detectado'],
    ['redesign','Low-scoring sites|Sitios con puntaje bajo'],
-   ['new','Checked this week|Revisados esta semana']
+   ['directory','Needs review|Por revisar']
  ] as const
  return <section className="card pad scanStatus">
    <div className="between">
     <div><h2>{t('Daily discovery|Prospección diaria')}</h2>
      <small>{t('Every morning · San Diego & Tijuana|Cada mañana · San Diego y Tijuana')}{last&&' · '+t('Last scan |Último análisis ')+stamp(last.at,t)}</small></div>
-    <button className="btn mini" disabled={running||!job} onClick={run}>{running?<LoaderCircle className="spin"/>:<RefreshCw/>}{t(running?'Scanning…|Analizando…':last?'Find more leads|Buscar más':'Run discovery|Buscar prospectos')}</button>
+    <button className="btn mini" disabled={running||!job} onClick={run}>{running?<LoaderCircle className="spin"/>:<RefreshCw/>}{t(running?'Scanning…|Analizando…':last?'Check more leads|Revisar más prospectos':'Run discovery|Buscar prospectos')}</button>
    </div>
-   <div className="scanStats">{options.map(([key,title])=><button key={key} aria-pressed={(focus||'all')===key} onClick={()=>choose(key==='all'?'':key)}><b>{job?.counts?.[key]??'—'}</b>{t(title)}</button>)}</div>
-   <small>{t('Only businesses with no website found in the last 7 days or a site health score of 30/100 or lower in the last 45 days.|Solo negocios sin sitio detectado en los últimos 7 días o con un puntaje web de 30/100 o menos en los últimos 45 días.')}</small>
-   <small className="mapNote"><MapPin size={15}/>{job&&!job.maps?t('Places API key missing. New website checks are paused.|Falta la clave de Places API. Verificaciones en pausa.'):t('Google Maps · up to 20 checks per day, including manual reviews.|Google Maps · hasta 20 consultas diarias, incluidas las manuales.')}</small>
-   {last?.screen&&<small>{t('Last run|Último análisis')} · {last.screen.attempted} {t('Maps checks|consultas en Maps')} · {last.attempted} {t('sites audited|sitios analizados')}</small>}
-   {last?.screen?.issue&&<small className="error">{t(statusText[last.screen.issue]||statusText.error)}</small>}
+   <div className="scanStats">{options.map(([key,title])=><button key={key} aria-pressed={(focus||'all')===key} onClick={()=>choose(key==='all'?'':key)}><b>{job?.counts?.[key]?.toLocaleString(t('en-US|es-MX'))??'—'}</b>{t(title)}</button>)}</div>
+   <small>{t('Search and save directory leads right away. Daily scans check likely domains and flag sites scoring 30/100 or lower.|Busca y guarda prospectos del directorio al instante. Revisamos dominios probables y detectamos sitios con un puntaje de 30/100 o menos cada día.')}</small>
+   {last?.domains&&<small className="scanReport">{t('Last scan|Último análisis')} · {last.domains.attempted} {t('businesses checked for domains|negocios con revisión de dominios')} · {last.attempted} {t('sites audited|sitios analizados')}</small>}
+   <small className="mapNote"><MapPin size={15}/>{job?.maps?t('Optional Google Maps checks per day|Consultas opcionales de Google Maps al día')+' · '+job.mapsLimit:t('Discovery works without Google Maps.|La prospección funciona sin Google Maps.')}</small>
    {(job?.error||error)&&<p className="error">{t(error||'Previous scan interrupted. Try again.|El último análisis se interrumpió. Reintenta.')}</p>}
    {f&&(!f.cityOK||!f.mexicoOK)&&<p className="error">{[!f.cityOK&&'San Diego',!f.mexicoOK&&'Tijuana'].filter(Boolean).join(', ')} · {t('Source unavailable on the last run.|Fuente no disponible en la última búsqueda.')}</p>}
  </section>

@@ -1,16 +1,15 @@
-import {screenBatch} from './qualify.mjs'
+import {screenBatch,directoryChanges,directoryKeys} from './qualify.mjs'
 import {randomUUID} from 'node:crypto'
-import {dedupe,getSanDiego,getTijuana} from './sources.mjs'
+import {getSanDiego,getTijuana} from './sources.mjs'
 import {inspectWebsite,domainURL,social} from './homepage.mjs'
 
 export const auditTTL=45*86400000
-const keys=r=>[r._id||r.directoryId,r.name&&dedupe(r.name,r.market),r.email?.trim().toLowerCase(),r.phone?.replace(/\D/g,'').slice(-10)].map((v,i)=>v?i+'/'+v:'').filter(Boolean)
 export function shortlist(city,mexico,existing){
-  const seen=new Set(existing.flatMap(keys))
+  const seen=new Set(existing.flatMap(directoryKeys))
   const picked=[]
-  function take(candidates,limit){
+  function take(candidates,limit=Infinity){
     for(const r of candidates){
-      const identity=keys(r)
+      const identity=directoryKeys(r)
       if(identity.some(k=>seen.has(k)))continue
       identity.forEach(k=>seen.add(k))
       picked.push(r)
@@ -18,8 +17,8 @@ export function shortlist(city,mexico,existing){
     }
   }
   take(city,8)
-  take(mexico.filter(r=>r.website),6)
-  take(mexico.filter(r=>!r.website),6)
+  take(mexico.filter(r=>r.website))
+  take(mexico.filter(r=>!r.website))
   return picked
 }
 export async function reviewOne(rows,r){
@@ -62,15 +61,24 @@ export async function discover(database,sources=[getSanDiego,getTijuana]){
   const rows=database.collection('directory'),meta=database.collection('metadata')
   const [a,b]=await Promise.allSettled(sources.map(fn=>fn()))
   const city=a.value||[],mexico=b.value||[]
-  const ws=await database.collection('workspaces').findOne({_id:'kc'},{projection:{'data.people':1}})
-  const existing=await rows.find({},{projection:{name:1,market:1,phone:1,email:1}}).toArray()
-  const items=shortlist(city,mexico,[...existing,...(ws?.data.people||[])])
+  const [ws,existing]=await Promise.all([
+    database.collection('workspaces').findOne({_id:'kc'},{projection:{'data.people':1}}),
+    rows.find({},{projection:{name:1,market:1,phone:1,email:1,address:1,website:1,rank:1,order:1,
+      directoryLead:1,dismissed:1,reviewIdentity:1,attemptedAt:1,screenedAt:1}}).toArray()
+  ])
+  const people=ws?.data.people||[]
+  const items=shortlist(city,mexico,[...existing,...people])
+  const {add,remove,total}=directoryChanges([...existing,...items],people)
   const discovered=new Date().toISOString()
   if(items.length)await rows.bulkWrite(items.map(r=>({updateOne:{
     filter:{_id:r._id},update:{$setOnInsert:{...r,discovered}},upsert:true
   }})),{ordered:false})
+  if(remove.length)await rows.updateMany({_id:{$in:remove}},{$unset:{directoryLead:1}})
+  // A manual review may have put a record on hold while feeds were loading.
+  if(add.length)await rows.updateMany({_id:{$in:add},website:'',dismissed:{$ne:true},reviewIdentity:{$ne:true},
+    $or:[{attemptedAt:{$exists:false}},{screenedAt:{$exists:true}}]},{$set:{directoryLead:true}})
   await meta.updateOne({_id:'directory'},{$set:await counts(rows)})
-  return {cityOK:city.length>0,mexicoOK:mexico.length>0,added:items.length}
+  return {cityOK:city.length>0,mexicoOK:mexico.length>0,added:items.length,indexed:total}
 }
 // A single expiring lease covers cron retries and overlapping operator requests.
 export async function runDiscovery(database,scheduled,options={}){
@@ -84,16 +92,16 @@ export async function runDiscovery(database,scheduled,options={}){
   const owner={_id:'discovery',token}
   try{
     let feeds=job.feeds
-    const fetchNew=job.lastDay!==day
+    const fetchNew=job.lastDay!==day||feeds?.indexed==null
     if(fetchNew){
       feeds=await discover(database,options.sources)
       await metadata.updateOne(owner,{$set:{feeds,lastDay:day}})
     }
     const [batch,screen]=await Promise.all([
-      (options.audit||auditBatch)(database.collection('directory'),scheduled||fetchNew?24:12),
-      (options.screen||screenBatch)(database,scheduled?16:4)
+      options.skipAudit?{attempted:0,redesign:0,unknown:0}:(options.audit||auditBatch)(database.collection('directory'),scheduled||fetchNew?24:12),
+      (options.screen||screenBatch)(database,scheduled?96:48)
     ])
-    const last={...batch,screen,at:new Date().toISOString(),added:fetchNew?feeds.added:0}
+    const last={...batch,domains:screen,at:new Date().toISOString(),added:fetchNew?feeds.added:0}
     await metadata.updateOne(owner,{$set:{last,...(scheduled?{screenDay:day}:{})},$unset:{error:1}})
     return {last,feeds}
   }catch(e){

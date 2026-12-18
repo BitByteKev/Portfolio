@@ -77,3 +77,12 @@ test('Multi-part Mexican addresses and corroborating business domains support a 
  assert.equal(interpret({...b,website:'http://example.org/'},[newAddress]).status,'found')
  assert.equal(interpret({...b,website:'http://example.org/'},[{...newAddress,websiteUri:''}]).status,'uncertain')
 })
+test('Directory import includes the full contact feed beyond the old six-row sample',()=>{
+ const feed=Array.from({length:120},(_,i)=>({...r,market:'Tijuana',_id:'mx-'+i,website:'',
+   name:'Business '+i,phone:String(6640000000+i)}))
+ const site={...feed.at(-1),_id:'mx-site',website:'https://example.org'}
+ const list=shortlist([],feed.concat(site),[])
+ assert.equal(list.length,120)
+ assert.equal(list[0],site)
+ assert.ok(!list.includes(feed.at(-1)))
+})
