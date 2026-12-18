@@ -125,11 +125,7 @@
 .contacts .draftLink svg{color:inherit}
 @media(max-width:720px){.listingDetail{margin-left:0;padding:10px}.draftBox{padding:12px}.draftBox textarea{min-height:225px}.draftActions{gap:10px}.draftBox .between{align-items:center;flex-direction:row}}
 
-.draftAngles{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:#e9f1ee;border-radius:10px;padding:4px}
-.draftAngles button{padding:9px 5px;justify-content:center;border-radius:7px;font-size:.83rem;color:#40574d;font-weight:550;line-height:1.3}
-.draftAngles button[aria-pressed=true]{box-shadow:0 1px 5px #143a2718;background:#fff;color:#046e50;font-weight:650}
-.draftAngles button:focus-visible{outline-offset:0}
-.draftSource{justify-self:start;text-decoration:underline;text-underline-offset:3px}
+.draftHint{background:#fff7e8;color:#7a4b0c;border-radius:8px;padding:8px 10px;line-height:1.45}
 
 /* Productivity: suggestions, outreach queue, quick review */
 a.btn{display:inline-flex;align-items:center;text-decoration:none}

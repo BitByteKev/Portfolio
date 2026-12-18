@@ -57,23 +57,24 @@ test('Follow-ups land on weekdays and can be skipped',()=>{
  assert.equal(followUpDate(day,7),'2026-12-24')
  assert.equal(followUpDate(day,0),'')
 })
-test('Follow-up drafts are short, polite, bilingual and keep diagnostics out',()=>{
+test('Follow-up drafts ask about the site, stay polite and bilingual, and keep diagnostics out',()=>{
  const lead={name:'Strong Legal',market:'San Diego',contact:'Ana Ruiz',website:'http://legal.example',auditSignals:'mobile,stale',copyrightYear:'2014'}
  const en=followupDraft(lead,'EN','2026-12-03')
  assert.match(en.body,/^Hi Ana,/)
- assert.match(en.body,/Dec 3/)
+ assert.match(en.body,/from Dec 3 about the website I made for Strong Legal\. Want me to send you the link\?/)
  assert.match(en.body,/won’t follow up again/)
  const es=followupDraft({...lead,market:'Tijuana'},'ES','2026-12-03')
- assert.match(es.body,/3 de diciembre/)
+ assert.match(es.body,/del 3 de diciembre sobre el sitio web que hice para Strong Legal/)
  assert.match(es.body,/no vuelvo a escribir/)
  for(const d of [en,es,followupDraft({name:'Sin Contacto'},'ES')]){
-   assert.doesNotMatch(d.body,/website|sitio web|viewport|2014|redesign|undefined|Re:/i)
+   assert.doesNotMatch(d.body,/viewport|2014|redesign|outdated|undefined|Re:/i)
    assert.doesNotMatch(d.subject,/^Re:/i)
    assert.match(d.body,/KC Digital/)
    assert.ok(d.body.split(/\s+/).length<70)
  }
  const inbound=followupDraft({source:'portfolio',name:'Bakery',requestType:'storefront',contact:'Lu'},'ES')
  assert.match(inbound.body,/Hola, Lu\..*tienda en línea/s)
+ assert.doesNotMatch(inbound.body,/que hice/)
 })
 test('Email and WhatsApp links prefill the draft without accepting unsafe input',()=>{
  const draft=generateDraft({name:'Casa',market:'Tijuana'},'ES')

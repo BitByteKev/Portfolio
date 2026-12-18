@@ -1,4 +1,3 @@
-import {positioning} from './positioning.mjs'
 // Both views and the CSV use the same draft. No contact data leaves the dashboard.
 const plain=(s='')=>s.replace(/[\u0000-\u001f|]+/g,' ').replace(/\s+/g,' ').trim().slice(0,180)
 export function languageFor(row){
@@ -13,7 +12,7 @@ const topics={website:['website','sitio web'],storefront:['online store','tienda
   'local-authority':['local presence','presencia local'],it:['IT needs','proyecto de TI']}
 const topicFor=(row,es)=>topics[row.requestType]?.[es?1:0]||(es?'proyecto':'project')
 const signature='Kevin\nKC Digital · kcdigital.pro'
-export function generateDraft(row,language=languageFor(row),angle='brand'){
+export function generateDraft(row,language=languageFor(row)){
   const es=language==='ES'
   const name=plain(row.name)|| (es?'su negocio':'your business')
   const first=plain(row.contact).split(' ')[0]
@@ -25,52 +24,22 @@ export function generateDraft(row,language=languageFor(row),angle='brand'){
       'Hi '+(first||name)+',\n\nThanks for reaching out to KC Digital. To put together a useful proposal for your '+topic+', what would you like to tackle first? If you prefer to talk it through, what day works for a quick call?'
     return {language,subject,body:body+'\n\n'+signature}
   }
-  const city=['San Diego','Tijuana'].includes(row.market)?(es?' en ':' in ')+row.market:''
-  const {line,question,evidence}=positioning(row,language)
-  const hello=first?(es?'Hola, '+first+'.\n\n':'Hi '+first+',\n\n'):''
-  const brand=angle!=='trust'
-  const preset=brand?'brand':'trust'
-  // Owner-reviewed copy is tied to one business and language. A reset can
-  // recover the researched original without overwriting the active edit.
-  if(row.outreachFor===row.name&&row.outreachLocale===language&&row[preset+'Body']&&row[preset+'Subject']){
-    return {language,angle:preset,subject:row[preset+'Subject'],body:row[preset+'Body']}
-  }
-  const subject=es?(brand?'La primera impresión de '+name:'Cuando alguien recomienda a '+name)
-    :(brand?'What people remember about '+name:'When someone recommends '+name)
-  // A real-world question or a proposed line earns the introduction.
-  // Keep technical findings in Kevin’s review, away from the sales pitch.
-  let copy
-  if(brand){
-    copy=es?[
-      '“'+line+'”',
-      'Así presentaría a '+name+city+'. Soy Kevin de KC Digital. Para que esa frase se asocie con su marca, empezaría por mostrar '+evidence+'.',
-      '¿Así les gustaría que los recomendaran?'
-    ]:[
-      '“'+line+'”',
-      'That’s how I’d introduce '+name+city+'. I’m Kevin from KC Digital. I’d build your brand around that promise, starting with '+evidence+'.',
-      'Is that what you’d like to be known for?'
-    ]
-  }else{
-    copy=es?[
-      '“'+question+'”',
-      'Si alguien me recomendara a '+name+city+', esa sería mi primera pregunta.',
-      'Soy Kevin de KC Digital. Para que la gente llegue con confianza, yo mostraría '+evidence+'.',
-      '¿Qué les gustaría que la gente supiera de ustedes antes de llamar?'
-    ]:[
-      '“'+question+'”',
-      'If a friend recommended '+name+city+', that’s what I’d want to know first.',
-      'I’m Kevin at KC Digital. I’d give people a reason to trust that recommendation by showing '+evidence+'.',
-      'What do you wish every new customer knew about you before the first call?'
-    ]
-  }
-  return {language,angle:preset,subject,body:hello+copy.join('\n\n')+'\n\n'+signature}
+  // One short offer: Kevin built them a site and asks if they want to see it.
+  // Site findings stay in Kevin's review, out of the message.
+  const fresh=!!row.website
+  const subject=es?'Hice un sitio web '+(fresh?'nuevo ':'')+'para '+name:'I made a '+(fresh?'new ':'')+'website for '+name
+  const body=es?'Hola'+(first?', '+first:'')+'.\n\nSoy Kevin de KC Digital. Hice un sitio web '+(fresh?'nuevo ':'')+'para '+name+'. ¿Les gustaría verlo?':
+    'Hi '+(first||'there')+',\n\nI’m Kevin from KC Digital. I made a '+(fresh?'new ':'')+'website for '+name+'. Would you want to take a look?'
+  return {language,subject,body:body+'\n\n'+signature}
 }
+// Drafts saved under the retired brand line and customer trust openings switch to
+// the current message. Anything Kevin rewrote himself is kept.
+const retired=/That’s how I’d introduce|Así presentaría a|If a friend recommended|Si alguien me recomendara a/
+const legacy=r=>r.source!=='portfolio'&&(retired.test(r.outreachBody)||(!!r.outreachBody&&(r.outreachBody===r.brandBody||r.outreachBody===r.trustBody)))
 export const draftFor=r=>r.outreachLanguage&&r.outreachBody!=null&&r.outreachSubject!=null
-  ?{language:r.outreachLanguage,subject:r.outreachSubject,body:r.outreachBody,
-    ...(r.source==='portfolio'?{}:{angle:r.outreachAngle==='trust'?'trust':'brand'})}
+  ?legacy(r)?generateDraft(r,r.outreachLanguage):{language:r.outreachLanguage,subject:r.outreachSubject,body:r.outreachBody}
   :generateDraft(r)
-export const draftFields=d=>({outreachLanguage:d.language,outreachSubject:d.subject,outreachBody:d.body,
-  ...(d.angle?{outreachAngle:d.angle}:{})})
+export const draftFields=d=>({outreachLanguage:d.language,outreachSubject:d.subject,outreachBody:d.body})
 export function asLead(r,draft=draftFor(r)){
   return {id:crypto.randomUUID(),name:r.name,market:r.market,stage:'lead',language:draft.language,
     source:r.discovered?'discovery':'coast',directoryId:r._id,email:r.email||'',phone:r.phone||'',website:r.website||'',
@@ -80,8 +49,7 @@ export function asLead(r,draft=draftFor(r)){
     ...draftFields(draft)}
 }
 
-// A short, polite second note. Like the first message, it keeps site
-// diagnostics out of the copy and offers an easy way to say no.
+// A short, polite second note about the same site, with an easy way to say no.
 export function followupDraft(row,language=languageFor(row),lastDate=''){
   const es=language==='ES'
   const name=plain(row.name)||(es?'su negocio':'your business')
@@ -94,9 +62,9 @@ export function followupDraft(row,language=languageFor(row),lastDate=''){
       'Hi'+(first?' '+first:'')+',\n\nFollowing up on your '+topic+' inquiry. Do you have a few minutes this week to talk through what you need? I can also send a short outline by email if that’s easier.'
     return {language,subject,body:body+'\n\n'+signature}
   }
-  const subject=es?'Seguimiento para '+name:'A quick follow-up for '+name
-  const body=es?(first?'Hola, '+first+'.\n\n':'Hola.\n\n')+'Les escribo para dar seguimiento a mi mensaje'+(when?' del '+when:' anterior')+'. Si les sirve, con gusto les comparto una idea concreta para '+name+'.\n\nSi no es buen momento, avísenme y no vuelvo a escribir.':
-    (first?'Hi '+first+',\n\n':'Hi there,\n\n')+'I wanted to follow up on my note'+(when?' from '+when:'')+'. If it would help, I’m happy to share one concrete idea for '+name+'.\n\nIf the timing isn’t right, just let me know and I won’t follow up again.'
+  const subject=es?'Seguimiento: el sitio web para '+name:'Following up: the website for '+name
+  const body=es?(first?'Hola, '+first+'.\n\n':'Hola.\n\n')+'Les escribo para dar seguimiento a mi mensaje'+(when?' del '+when:'')+' sobre el sitio web que hice para '+name+'. ¿Les mando el enlace para que lo vean?\n\nSi no es buen momento, avísenme y no vuelvo a escribir.':
+    (first?'Hi '+first+',\n\n':'Hi there,\n\n')+'Following up on my note'+(when?' from '+when:'')+' about the website I made for '+name+'. Want me to send you the link?\n\nIf the timing isn’t right, just let me know and I won’t follow up again.'
   return {language,subject,body:body+'\n\n'+signature}
 }
 // Prefilled links only open the owner's own apps. Nothing is sent from the panel.

@@ -85,13 +85,12 @@ test('Site health is the inverse of the penalty, with old scoring versions exclu
 test('Location wins over interface preferences and contacts receive tailored messages',()=>{
  const english=generateDraft({...sd,language:'ES',contact:'Jane Doe'})
  const spanish=generateDraft({...tj,language:'EN'})
- assert.match(english.body,/Hi Jane,/)
- assert.match(english.body,/San Diego.*brand.*yard/)
- assert.match(english.subject,/Sample Landscaping/)
+ assert.match(english.body,/^Hi Jane,/)
+ assert.match(english.body,/I made a website for Sample Landscaping\. Would you want to take a look\?/)
+ assert.equal(english.subject,'I made a website for Sample Landscaping')
  assert.equal(english.language,'EN')
  assert.equal(spanish.language,'ES')
- assert.match(spanish.body,/Clínica de Ejemplo.*Tijuana.*marca.*dentista/)
- assert.doesNotMatch(spanish.body,/no tienen|sin sitio/i)
+ assert.match(spanish.body,/Hice un sitio web para Clínica de Ejemplo\. ¿Les gustaría verlo\?/)
  assert.equal(generateDraft(tj,'EN').language,'EN')
  assert.equal(languageFor({language:'ES'}),'ES')
 })
@@ -106,44 +105,38 @@ test('The CRM preserves a customized bilingual draft as string fields',()=>{
 test('Cold drafts leave site diagnostics internal and inbound inquiries still get a reply',()=>{
  const site={...sd,website:'http://example.com',audit:{signals:['mobile','legacy'],date:new Date().toISOString()}}
  for(const draft of [generateDraft(site),generateDraft({...site,audit:{...site.audit,date:'2000-01-01'}})]){
-   assert.doesNotMatch(draft.body,/viewport|homepage|website idea|redesign|site health/i)
-   assert.match(draft.body,/yard/)
+   assert.doesNotMatch(draft.body,/viewport|homepage|redesign|site health|outdated|mobile/i)
+   assert.match(draft.body,/I made a new website for Sample Landscaping/)
  }
+ assert.match(generateDraft(site,'ES').body,/Hice un sitio web nuevo para/)
  const reply=generateDraft({source:'portfolio',language:'ES',name:'Ejemplo',requestType:'storefront',inquiry:'Private text'})
  assert.match(reply.body,/Gracias.*tienda en línea/)
- assert.doesNotMatch(reply.body,/Private text|sitio web|teléfono móvil/)
+ assert.doesNotMatch(reply.body,/Private text|sitio web|teléfono móvil|Hice un sitio/)
 })
-test('Brand lines and customer questions are distinct, short and local across both languages',()=>{
+test('Every cold draft is one short offer to look at the site, with no brand or trust openings',()=>{
  for(const category of ['Real estate','Landscaping & tree services','Roofers','Salons & personal care','Accounting & tax','Junk removal & hauling','Plumbers','Auto repair','Restaurants','Other']){
-   for(const row of [sd,tj]){
+   for(const row of [sd,tj,{...sd,website:'https://example.org'}]){
      const lead={...row,category}
-     const brand=generateDraft(lead)
-     const trust=generateDraft(lead,brand.language,'trust')
-     assert.notEqual(brand.subject,trust.subject)
-     assert.notEqual(brand.body,trust.body)
-     assert.equal(brand.angle,'brand')
-     assert.equal(trust.angle,'trust')
-     for(const draft of [brand,trust]){
-       assert.ok(draft.body.includes(row.name)&&draft.body.includes(row.market))
-       assert.match(draft.body,/KC Digital/)
-       assert.doesNotMatch(draft.body,/website|sitio web|viewport|redesign|página web|undefined|https?:/i)
-       assert.ok(draft.body.split(/\s+/).length<100)
-       assert.deepEqual(draftFor(asLead(lead,draft)),draft)
-     }
+     const draft=generateDraft(lead)
+     assert.deepEqual(Object.keys(draft).sort(),['body','language','subject'])
+     assert.ok(draft.body.includes(row.name)&&draft.subject.includes(row.name))
+     assert.match(draft.body,row.market==='Tijuana'?/¿Les gustaría verlo\?/:/Would you want to take a look\?/)
+     assert.match(draft.body,/KC Digital/)
+     assert.doesNotMatch(draft.body,/introduce|recommend|presentaría|recomendara|“|undefined|https?:/i)
+     assert.ok(draft.body.split(/\s+/).length<40)
+     assert.deepEqual(draftFor(asLead(lead,draft)),draft)
    }
  }
 })
-test('Reviewed copy stays with the original name and language while the active edit takes precedence',()=>{
- const custom={...sd,outreachFor:sd.name,outreachLocale:'EN',
-   brandSubject:'Brand copy',brandBody:'Reviewed line',trustSubject:'Proof',trustBody:'Reviewed story'}
- assert.equal(generateDraft(custom).body,'Reviewed line')
- assert.equal(generateDraft(custom,'EN','trust').body,'Reviewed story')
- assert.doesNotMatch(generateDraft(custom,'ES').body,/Reviewed/)
- assert.doesNotMatch(generateDraft({...custom,name:'Another business'}).body,/Reviewed/)
- const changed={...custom,outreachSubject:'New subject',outreachLanguage:'EN',outreachBody:'Kevin’s edit',outreachAngle:'trust'}
- assert.deepEqual(draftFor(changed),{subject:'New subject',language:'EN',body:'Kevin’s edit',angle:'trust'})
- assert.equal(draftFor({...changed,outreachBody:''}).body,'')
- const inbound=generateDraft({...custom,source:'portfolio'},'EN','trust')
- assert.match(inbound.body,/Thanks for reaching out/)
- assert.equal(inbound.angle,undefined)
+test('Saved brand line and customer trust drafts switch to the new message while Kevin’s own edits stay',()=>{
+ const saved=(body,extra={})=>({...sd,outreachLanguage:'EN',outreachSubject:'What people remember about Sample Landscaping',outreachBody:body,outreachAngle:'brand',...extra})
+ for(const body of ['“A yard worth coming home to.”\n\nThat’s how I’d introduce Sample Landscaping in San Diego.','“¿Cómo se vería?”\n\nSi alguien me recomendara a Sample Landscaping, esa sería mi primera pregunta.']){
+   assert.deepEqual(draftFor(saved(body)),generateDraft(sd,'EN'))
+ }
+ assert.deepEqual(draftFor(saved('Researched line',{brandBody:'Researched line'})),generateDraft(sd,'EN'))
+ const edited=saved('Hi, I rebuilt your homepage. Want the link?')
+ assert.equal(draftFor(edited).body,'Hi, I rebuilt your homepage. Want the link?')
+ assert.equal(draftFor({...edited,outreachBody:''}).body,'')
+ const inbound={source:'portfolio',name:'Bakery',outreachLanguage:'EN',outreachSubject:'Re',outreachBody:'That’s how I’d introduce it'}
+ assert.equal(draftFor(inbound).body,'That’s how I’d introduce it')
 })
