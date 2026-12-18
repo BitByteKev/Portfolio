@@ -1,7 +1,7 @@
 import {aiErrors as errors} from './ai'
 import {useEffect,useState} from 'react'
 import {Copy,Mail,RotateCcw,MessageCircle,Sparkles,LoaderCircle,Undo2} from 'lucide-react'
-import {generateDraft,mailtoLink,whatsappLink,previousWhatsApp,draftInput,composeDraft,untouched} from './outreach.mjs'
+import {generateDraft,mailtoLink,whatsappLink,previousWhatsApp,draftInput,composeDraft,untouched,undeliverable} from './outreach.mjs'
 import {type Row} from './plan'
 
 export type Message={subject:string,body:string,language:string,source?:string,detail?:string}
@@ -15,7 +15,8 @@ export function Draft({row,draft,t,onChange,inCRM=false,generate,title,note,onCo
  const [undo,setUndo]=useState<Message>()
  const [detail,setDetail]=useState(draft.detail||row.brandDetail||'')
  const [open,setOpen]=useState(false)
- const [chatTab,setChat]=useState(!row.email&&!!row.phone)
+ const bounced=undeliverable(row)
+ const [chatTab,setChat]=useState((!row.email||bounced)&&!!row.phone)
  const chat=channel==='WhatsApp'||(channel!=='Email'&&chatTab)
  const make=generate||((lang:string)=>generateDraft(row,lang))
  const stock=(d:Message)=>untouched(d,make(d.language))
@@ -73,7 +74,7 @@ export function Draft({row,draft,t,onChange,inCRM=false,generate,title,note,onCo
  const previous=!generate&&previousWhatsApp(row)
  const words=body.trim()?body.trim().split(/\s+/).length:0
  const long=words>120
- const mail=draft.subject.trim()&&draft.body.trim()?mailtoLink(row,draft):''
+ const mail=!bounced&&draft.subject.trim()&&draft.body.trim()?mailtoLink(row,draft):''
  const wa=body.trim()?whatsappLink(row,draft):''
  const ai=draft.source==='ai'||draft.source==='homepage'
  async function copy(subject:boolean){
@@ -120,6 +121,7 @@ export function Draft({row,draft,t,onChange,inCRM=false,generate,title,note,onCo
    <p>{previous}</p>
    <button type="button" className="textLink" disabled={pending} onClick={()=>{edit({body:previous});setUndo(draft)}}>{t('Use for both channels|Usar en ambos canales')}</button>
   </details>}
+  {!chat&&bounced&&<small className="error">{t('This email address is marked undeliverable. Update it or send by WhatsApp.|Este correo está marcado como no entregable. Actualízalo o envía por WhatsApp.')}</small>}
   {!chat&&<label>{t('Subject|Asunto')}<input lang={draft.language.toLowerCase()} maxLength={300} value={draft.subject} onChange={e=>edit({subject:e.target.value})}/></label>}
   <label><span className="between">{t('Message|Mensaje')}<small className={long?'long':''}>{words} {t(words===1?'word|palabra':'words|palabras')}{long?' · '+t('consider trimming|conviene acortarlo'):''}</small></span>
    <textarea lang={draft.language.toLowerCase()} rows={11} maxLength={4500} value={body}

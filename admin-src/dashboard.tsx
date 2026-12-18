@@ -9,12 +9,12 @@ import {Visitors} from './visitors'
 import {ThemeChoices,ThemeToggle} from './theme'
 import {Brainstorm} from './content'
 import {ideaDefaults,hasContent} from './content.mjs'
-import {draftFor} from './outreach.mjs'
+import {draftFor,undeliverable} from './outreach.mjs'
 import {Discovery} from './leads'
 import {Review,type Tab as ReviewTab} from './review'
 import {NextSteps} from './next'
 import {queue,ready} from './suggest.mjs'
-import {Radio,Sparkles,Calculator,UserRoundSearch,LogOut,LockKeyhole,LayoutDashboard, UsersRound, Kanban, FolderClosed, Wallet, Layers3, CalendarDays, ListChecks, Map, Clapperboard, ScanLine, Settings2, PanelLeft, Search, Bell, Globe2, ChevronDown, Plus, X, Check, ChevronRight, Pencil, CircleDollarSign, RefreshCw, ContactRound, Target, Clock3, Download, MoreHorizontal, Send, ClipboardList, CircleCheck, AlertCircle, FileText, UserRoundPlus, BriefcaseBusiness, Timer, type LucideIcon} from 'lucide-react'
+import {Radio,Sparkles,Calculator,UserRoundSearch,LogOut,LockKeyhole,LayoutDashboard, UsersRound, Kanban, FolderClosed, Wallet, Layers3, CalendarDays, ListChecks, Map, Clapperboard, ScanLine, Settings2, PanelLeft, Search, Bell, Globe2, ChevronDown, Plus, X, Check, ChevronRight, Pencil, CircleDollarSign, RefreshCw, ContactRound, Target, Clock3, Download, MoreHorizontal, Send, ClipboardList, MailX, CircleCheck, AlertCircle, FileText, UserRoundPlus, BriefcaseBusiness, Timer, type LucideIcon} from 'lucide-react'
 import {serviceLabels} from './portfolio'
 import {Chart,money} from './chart'
 import {Editor,names,type Edit} from './editor'
@@ -192,6 +192,14 @@ export default function Dashboard({start,day,hour,revision,capacity,signOut,chan
     open('');setFilter('');setTab('all')
   }
  }
+ // Saved on the lead without logging a contact, so outreach goals stay accurate.
+ function toggleBounce(id:string){
+   const p=data.people.find(r=>r.id===id)
+   if(!p?.email)return
+   const bounced=undeliverable(p)
+   write({...data,people:data.people.map(r=>r.id===id?{...p,bouncedEmail:bounced?'':p.email}:r)},
+     t(bounced?'Email marked deliverable · |Correo marcado como válido · ':'Email marked undeliverable · |Correo marcado como no entregable · ')+t(p.name))
+ }
  function toggleDone(key:'tasks'|'goals',r:Row){
    // Toggle the stored row so a display label never overwrites saved data.
    const original=data[key].find(item=>item.id===r.id)
@@ -234,7 +242,7 @@ export default function Dashboard({start,day,hour,revision,capacity,signOut,chan
    <b>{date(weekDay(i),mini?'EEE':'EEEE')}</b><span>{t(r.name)}</span><strong>{+r.amount?r.amount+'h':'—'}</strong>
  </button>)}</div>
  const header=(desc:string,buttons?:ReactNode)=><div className="heading"><div><h1>{t(titles[page]||selected[1])}</h1><p>{t(desc)}</p></div><div className="row">{buttons}</div></div>
- const matches=(r:Row,q=filter)=>[t(r.name),company(r.person),t(r.notes),r.brief,r.platform,r.scriptEN,r.scriptES,r.captionEN,r.captionES,r.contact,r.industry,r.address,r.website,r.inquiry,t(serviceLabels[r.requestType]),r.email,r.market,r.phone,t(channelLabel(r.channel)),t(r.category),t(r.owner),t(r.stage),r.date].filter(Boolean).join(' ').toLowerCase().includes(q.trim().toLowerCase())
+ const matches=(r:Row,q=filter)=>[t(r.name),company(r.person),t(r.notes),r.brief,r.platform,r.scriptEN,r.scriptES,r.captionEN,r.captionES,r.contact,r.industry,r.address,r.website,r.inquiry,t(serviceLabels[r.requestType]),r.email,undeliverable(r)&&t('Email undeliverable|Correo no entregable'),r.market,r.phone,t(channelLabel(r.channel)),t(r.category),t(r.owner),t(r.stage),r.date].filter(Boolean).join(' ').toLowerCase().includes(q.trim().toLowerCase())
  const tabs=(options:string[][],searchable=true)=><div className="toolbar"><div className="tabs">{options.map(([id,label])=><button key={id} onClick={()=>setTab(id)} className={tab===id?'selected':''}>{t(label)}</button>)}</div>
  {searchable&&<label className="filter"><Search/><input placeholder={t('Filter records…|Filtrar registros…')} value={filter} onChange={e=>setFilter(e.target.value)}/></label>}</div>
  const empty=(message='No matching records.|No hay registros.')=><div className="empty"><ClipboardList/>{t(message)}</div>
@@ -246,7 +254,7 @@ export default function Dashboard({start,day,hour,revision,capacity,signOut,chan
     <span>{t(r.market)||'—'}</span>
     <span>{isClient?(service(r.plan)||'—'):<Tag color={['blue','purple','orange','cyan','green','gray'][ids.findIndex(k=>r.stage===k)]}>{t(stages[ids.findIndex(k=>k===r.stage)])}</Tag>}</span>
     <span>{isClient?(r.plan?money(usd(r)):'—'):date(r.date)}</span>
-    {mini?<button aria-label={t('Edit|Editar')} className="icon" onClick={()=>show('people',r)}><MoreHorizontal/></button>:isClient?<button className="textLink" onClick={()=>show('payments',{person:r.id,kind:r.plan?'plan':'project',name:company(r.id)+(r.plan?' · '+service(r.plan):''),...(r.plan?{currency:r.currency,amount:r.amount,equivalent:r.equivalent||''}:{})})}>{t('Log payment|Registrar pago')}</button>:<div className="leadLinks">{!['won','lost'].includes(r.stage)&&<button className="textLink" onClick={()=>openReview('all',r.id)}>{t('Review draft|Revisar mensaje')} · {draftFor(r).language}</button>}<button className="textLink" onClick={()=>show('touches',{person:r.id})}>{t('Log contact|Registrar contacto')}</button></div>}
+    {mini?<button aria-label={t('Edit|Editar')} className="icon" onClick={()=>show('people',r)}><MoreHorizontal/></button>:isClient?<button className="textLink" onClick={()=>show('payments',{person:r.id,kind:r.plan?'plan':'project',name:company(r.id)+(r.plan?' · '+service(r.plan):''),...(r.plan?{currency:r.currency,amount:r.amount,equivalent:r.equivalent||''}:{})})}>{t('Log payment|Registrar pago')}</button>:<div className="leadLinks">{!['won','lost'].includes(r.stage)&&<button className="textLink" onClick={()=>openReview('all',r.id)}>{t('Review draft|Revisar mensaje')} · {draftFor(r).language}</button>}<button className="textLink" onClick={()=>show('touches',{person:r.id})}>{t('Log contact|Registrar contacto')}</button>{r.email&&<button className={'textLink bounce'+(undeliverable(r)?' on':'')} aria-pressed={undeliverable(r)} disabled={busy} onClick={()=>toggleBounce(r.id)} title={t(undeliverable(r)?'Marked undeliverable. Select to clear.|Marcado como no entregable. Selecciona para quitarlo.':'Mark this email address as undeliverable|Marcar este correo como no entregable')}><MailX size={14}/>{t('Email undeliverable|Correo no entregable')}{undeliverable(r)&&<X size={14} aria-hidden/>}</button>}</div>}
    </div>)}
    {!list.length&&empty()}
   </div>

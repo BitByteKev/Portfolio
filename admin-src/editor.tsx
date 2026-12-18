@@ -3,7 +3,7 @@ import {contactType,dailyTarget,firstLogs,outcome,outreachChannels} from './conv
 import {evidence} from './verification'
 import {Draft} from './draft'
 import {ContentWriter} from './content'
-import {draftFor,draftFields,generateDraft,completeDraft,untouched} from './outreach.mjs'
+import {draftFor,draftFields,generateDraft,completeDraft,untouched,undeliverable} from './outreach.mjs'
 import {serviceLabels,timelineLabels} from './portfolio'
 import {useState} from 'react'
 import {Trash2,Check} from 'lucide-react'
@@ -134,6 +134,7 @@ export function Editor({edit,data,t,save,close,day,busy}:{edit:Edit,data:Data,t:
       {select('market','Market|Mercado',['San Diego','Tijuana','Other|Otro'])}
       {input('contact','Contact name|Nombre de contacto')}{select('language','Language|Idioma',['EN','ES','EN + ES'])}
       {input('email','Email|Correo','email')}{input('phone','Phone or WhatsApp|Teléfono o WhatsApp','tel')}
+      {r.email&&<label className="checkLine wide"><input type="checkbox" checked={undeliverable(r)} onChange={e=>set('bouncedEmail',e.target.checked?r.email:'')}/>{t('Email undeliverable|Correo no entregable')}</label>}
       {owner}{date('Next follow-up|Próximo seguimiento')}
       {select('service','Service interest|Servicio de interés',packages.map(s=>[s.id,s.name]),false,true)}
       {(r.stage==='won'||r.plan)&&<>

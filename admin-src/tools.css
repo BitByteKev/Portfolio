@@ -121,6 +121,11 @@
 .draftBox small{margin:0}
 .leadLinks{display:grid;justify-items:end;gap:6px;padding-block:9px}
 .leadLinks .textLink{font-size:.8rem;text-align:right}
+.leadLinks .bounce{display:inline-flex;align-items:center;justify-content:flex-end;gap:4px}
+.leadLinks .bounce svg{flex:none}
+.leadLinks .bounce.on{background:#ffe9ed;color:#b62d42;border-radius:6px;padding:3px 6px}
+.reach .bounced{color:#b62d42}
+@media(max-width:720px){.leadLinks .bounce svg{display:none}.leadLinks .bounce.on{padding:2px 5px}}
 .listing .draftLink{padding:4px 0;justify-self:start}
 .contacts .draftLink svg{color:inherit}
 @media(max-width:720px){.listingDetail{margin-left:0;padding:10px}.draftBox{padding:12px}.draftBox textarea{min-height:225px}.draftActions{gap:10px}.draftBox .between{align-items:center;flex-direction:row}}

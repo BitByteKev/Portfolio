@@ -1,4 +1,5 @@
 // Plans the owner's next steps from CRM records. Nothing here sends a message.
+import {undeliverable} from './outreach.mjs'
 export const quietDays=10
 const isOpen=p=>!['won','lost'].includes(p.stage)
 const shift=(day,n)=>{
@@ -32,7 +33,7 @@ export function classify(p,last,day){
 }
 const order={reply:0,followup:1,new:2,open:3}
 const strength=p=>p.auditStrength==='strong'?0:p.auditStrength==='possible'?1:2
-const reach=p=>p.email?0:p.phone?1:2
+const reach=p=>p.email&&!undeliverable(p)?0:p.phone?1:2
 export function queue(data,day){
   const last=lastTouches(data.touches)
   const items=data.people.map((person,i)=>({person,kind:classify(person,last,day),last:last.get(person.id),i})).filter(x=>x.kind)

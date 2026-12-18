@@ -1,7 +1,7 @@
 import {useEffect,useMemo,useState} from 'react'
-import {Send,SkipForward,Mail,Phone,Globe2,Check,X,Pencil,Inbox,Keyboard,CalendarClock} from 'lucide-react'
+import {Send,SkipForward,Mail,MailX,Phone,Globe2,Check,X,Pencil,Inbox,Keyboard,CalendarClock} from 'lucide-react'
 import {Draft,type Message} from './draft'
-import {draftFor,draftFields,followupDraft,languageFor,completeDraft} from './outreach.mjs'
+import {draftFor,draftFields,followupDraft,languageFor,completeDraft,undeliverable} from './outreach.mjs'
 import {queue,ready,followUpDate} from './suggest.mjs'
 import {channelLabel,outcome,outreachChannels} from './conversions.mjs'
 import {evidence} from './verification'
@@ -13,7 +13,7 @@ export type Tab='ready'|'followup'|'all'
 type Props={data:Data,day:string,t:(s:string)=>string,busy:boolean,date:(d:string,p?:string)=>string,
   start:{tab:Tab,id?:string},commit:(next:Data,message:string)=>Promise<boolean>,edit:(r:Row)=>void}
 const waits=[2,3,4,7,14,0]
-const defaultChannel=(p:Row)=>p.email?'Email':p.phone?(p.market==='Tijuana'?'WhatsApp':'Phone'):'Social'
+const defaultChannel=(p:Row)=>p.email&&!undeliverable(p)?'Email':p.phone?(p.market==='Tijuana'?'WhatsApp':'Phone'):'Social'
 const safeUrl=(s='')=>/^https?:\/\//i.test(s)?s:''
 export function Review({data,day,t,busy,date,start,commit,edit}:Props){
  const all=useMemo(()=>queue(data,day) as Item[],[data,day])
@@ -101,10 +101,12 @@ export function Review({data,day,t,busy,date,start,commit,edit}:Props){
     <div className="row">{tag(item)}<button className="icon" aria-label={t('Edit lead|Editar prospecto')} title={t('Edit lead|Editar prospecto')} onClick={()=>edit(followup?item.person:{...item.person,...draftFields(draft,item.person)})}><Pencil size={16}/></button></div>
    </div>
    <div className="reach">
-    {item.person.email&&<a href={'mailto:'+encodeURIComponent(item.person.email).replace('%40','@')}><Mail size={14}/>{item.person.email}</a>}
+    {item.person.email&&(undeliverable(item.person)?<span className="bounced"><MailX size={14}/><s>{item.person.email}</s>{t('Undeliverable|No entregable')}</span>:
+      <a href={'mailto:'+encodeURIComponent(item.person.email).replace('%40','@')}><Mail size={14}/>{item.person.email}</a>)}
     {item.person.phone&&<a href={'tel:'+item.person.phone.replace(/[^0-9+]/g,'')}><Phone size={14}/>{item.person.phone}</a>}
     {safeUrl(item.person.website)&&<a href={item.person.website} target="_blank" rel="noreferrer"><Globe2 size={14}/>{t('Open website|Abrir sitio')}</a>}
     {!item.person.email&&!item.person.phone&&<small>{t('No email or phone saved. Add one with Edit lead.|Sin correo ni teléfono. Agrégalo en Editar prospecto.')}</small>}
+    {undeliverable(item.person)&&!item.person.phone&&<small>{t('Add another email or a phone number with Edit lead.|Agrega otro correo o un teléfono en Editar prospecto.')}</small>}
    </div>
    <section className="why">
     <strong>{t(item.kind==='reply'?'Their request|Su solicitud':followup?'Last contact|Último contacto':'Why they’re on your list|Por qué está en tu lista')}</strong>

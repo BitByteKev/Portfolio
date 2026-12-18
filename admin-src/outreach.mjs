@@ -108,6 +108,8 @@ export function followupDraft(row,language=languageFor(row),lastDate=''){
     (first?'Hi '+first+',\n\n':'Hi there,\n\n')+'Following up on my note'+(when?' from '+when:'')+' about the website I made for '+name+'. Want me to send you the link?\n\nIf the timing isn’t right, just let me know and I won’t follow up again.'
   return {language,subject,body:body+'\n\n'+signature}
 }
+// A bounce belongs to the saved address. Entering a new email clears it.
+export const undeliverable=r=>!!r.email&&r.bouncedEmail===r.email
 // Prefilled links only open the owner's own apps. Nothing is sent from the panel.
 export function mailtoLink(row,draft){
   const to=(row.email||'').trim()

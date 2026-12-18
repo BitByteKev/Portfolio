@@ -130,6 +130,8 @@
   & :is(.draftBox small.long,.scanStats button:nth-child(4) b){color:var(--amber)}
   & :is(.scanReport b,.scanStats button:nth-child(3) b,.presets button svg,.draftState svg,.brainstorm h2 svg,.contentWriter strong svg,.contentLink svg){color:var(--violet)}
   & .why li::marker,& .auditDetail li::marker{color:var(--violet)}
+  & .leadLinks .bounce.on{background:#482837;color:#ffa4bb}
+  & .reach .bounced{color:var(--danger)}
 }
 @media(max-width:820px){
   :root[data-theme=dark] .hero{

@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {queue,suggestions,followUpDate,classify,lastTouches} from '../admin-src/suggest.mjs'
-import {followupDraft,mailtoLink,whatsappLink,generateDraft} from '../admin-src/outreach.mjs'
+import {followupDraft,mailtoLink,whatsappLink,generateDraft,undeliverable} from '../admin-src/outreach.mjs'
 import {setDismissed,prospectFilter} from '../server/qualify.mjs'
 import {record} from '../api/records.mjs'
 
@@ -105,4 +105,15 @@ test('Not a fit hides only eligible prospects and only a dismissed record can be
 test('Logging a sent message stores only string fields the workspace accepts',()=>{
  const touch={id:'t',person:'n3',date:day,channel:'WhatsApp',owner:'Kevin',notes:'Subject',next:followUpDate(day,4)}
  assert.ok(record.safeParse(touch).success)
+})
+test('An undeliverable email applies only to the address that bounced',()=>{
+ const lead={id:'b',name:'Bounced Bakery',stage:'lead',email:'old@bakery.co',phone:'6195550111',bouncedEmail:'old@bakery.co'}
+ assert.equal(undeliverable(lead),true)
+ assert.equal(undeliverable({...lead,email:'new@bakery.co'}),false)
+ assert.equal(undeliverable({...lead,email:''}),false)
+ assert.equal(undeliverable({...lead,bouncedEmail:''}),false)
+ assert.ok(record.safeParse(lead).success)
+ // Among equally strong leads, a working email still comes before a bounced one.
+ const list=queue({...base,people:[{...lead,auditStrength:'strong'},{id:'ok',name:'Working Email',stage:'lead',auditStrength:'strong',email:'hi@ok.co'}]},day)
+ assert.deepEqual(list.map(x=>x.person.id),['ok','b'])
 })
