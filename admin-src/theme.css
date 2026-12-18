@@ -1,0 +1,140 @@
+/* Theme controls are shared by the sign-in page and dashboard. */
+.entryTools{position:relative;display:flex;align-items:center;gap:7px}
+.entryTools .themeToggle{width:36px;height:36px;background:#ffffffea;color:var(--body)}
+.entryTools button:hover{background:white}
+.themeChoices{margin:0 0 12px;padding:0 10px 19px;border:0;border-bottom:1px solid var(--line);min-width:0}
+.themeChoices legend{font-size:.88rem;font-weight:560;padding:0;margin-bottom:10px;color:var(--body)}
+.themeChoices div{display:flex;gap:4px;padding:4px;background:var(--base);border:1px solid var(--line);border-radius:11px}
+.themeChoices button{height:36px;flex:1;gap:7px;font-size:.85rem;color:var(--body);border-radius:7px;font-weight:540}
+.themeChoices button:hover{color:var(--green)}
+.themeChoices [aria-pressed=true]{background:white;color:var(--green);box-shadow:0 1px 4px #172f271c;font-weight:630}
+.themeChoices+.choices svg:only-child{margin-left:0;color:var(--green)}
+.topinner>b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.topinner :is(.lang,.bell,.themeToggle,.divider){flex:none}
+@media(max-width:720px){
+  .topinner .search{flex:none}
+}
+@media(max-width:460px){
+  .themeChoices{padding-inline:0}
+  .themeChoices button{font-size:.8rem;gap:4px}
+  .topinner .lang{padding:0 3px;gap:4px}
+  .entryArt{padding:16px}
+  .entryArt .brand{font-size:1.08rem;gap:7px}
+}
+@media(max-width:370px){
+  .topinner .lang svg,.themeChoices svg{display:none}
+  .entryArt{padding:13px}
+  .entryArt .brand{padding:0;font-size:1rem}
+  .entryTools .lang{padding:0 7px}
+  .entryTools .lang svg{display:none}
+}
+
+/* Keep these colors and browser controls scoped to the private panel. */
+:root[data-theme=dark]{
+  color-scheme:dark;
+  --base:#0d141b;
+  --shell:#111b23;
+  --panel:#17232d;
+  --raised:#20313e;
+  --field:#101b24;
+  --line:#2e414e;
+  --faint:#253541;
+  --edge:#435969;
+  --ink:#f1f6fb;
+  --body:#c9d7e1;
+  --dim:#a2b5c4;
+  --mint:#153f36;
+  --green:#66e3b5;
+  --violet:#c4adff;
+  --amber:#ffc278;
+  --danger:#ff99a6;
+  --shadow:0 2px 5px #02081020;
+  --chart-paid:#b29aff;
+  --chart-target:#2fdaa0;
+
+  & ::selection{background:#3e8676;color:white}
+  & :focus-visible{outline-color:#57e4bd}
+  & :is(aside,.topbar){background:var(--shell)}
+  & :is(.card,dialog,.auditDetail,.chartempty){background:var(--panel)}
+  & :is(.ideaEditor,.brainstorm)>.actions{background:var(--panel)}
+  & :is(.brand,.nav:hover,.icon:hover,.lang:hover,.profile:hover){color:var(--ink)}
+  & :is(.nav,.icon,.lang,.statTitle,.statBottom b,.taskProgress,.taskText,.contacts a,.reach span,.liveResult b){color:var(--body)}
+  & :is(nav h3,.nav svg,.tr.th,.rule span,.column span,.nav small,kbd){color:var(--dim)}
+  & :is(.nav:hover,.icon:hover,.lang:hover,.profile:hover,.choices button:hover,.tabs button:hover,.queue>button:hover,.nav small,kbd){background:var(--raised)}
+  & :is(.nav.active,.nav.active svg,.tabs button.selected,.queue>button[aria-current=true]){color:var(--green);background:var(--mint)}
+  & .bell i{border-color:var(--shell)}
+  & .themeToggle svg{color:#ffce79}
+  & .themeChoices [aria-pressed=true]{background:var(--raised)}
+  & .mobile .veil{background:#03090fb3}
+  & dialog{box-shadow:0 0 0 1px var(--line),0 22px 80px #0007}
+  & dialog::backdrop{background:#03090fb3}
+  & .gate{background:radial-gradient(ellipse at 50% 22%,#133b38,transparent 62%),var(--base)}
+  & .entry{box-shadow:0 18px 60px #0004}
+  & :is(.hero,.entryArt){background-color:#113234;background-image:url('/panel/bay-night.svg');color:var(--ink)}
+  & .hero{box-shadow:inset 0 0 0 1px #7cddc724}
+  & .todayDate{color:#b4dace}
+  & .entryArt{background-size:auto 100%;background-position:61% center}
+  & .entryArt:before{background:linear-gradient(125deg,#113234 6%,#113234bd 26%,transparent 65%)}
+  & .entryTools button{color:var(--ink);background:#112630e8}
+  & .entryTools button:hover{background:#284451}
+
+  & :is(.btn,.period,.hero .month){background:var(--raised);border-color:var(--edge);color:var(--ink)}
+  & :is(.btn:hover,.hero .month:hover){background:#2c4050;border-color:#688093}
+  & :is(.btn.primary,.draftLanguages [aria-pressed=true]){background:#53d9aa;border-color:#53d9aa;color:#062b22}
+  & .btn.primary:hover{background:#82eac3;border-color:#82eac3}
+  & :is(.textLink,.column span.picked,.stepList em,.taskText:hover,.webQuote b,.webQuote a,.biz .portfolioLabel,.checkBusiness a,.reach a){color:var(--green)}
+  & .textLink:hover{color:#9bf6d4}
+  & :is(.danger,.error,.notFit){color:var(--danger)}
+  & .notFit:hover{color:#ffbec6}
+  & .btn.delete{background:#ba2d43;color:white;border-color:#e26374}
+  & .btn.delete:hover{background:#a12137}
+  & :is(.btn:not(.primary) kbd,.textLink kbd){color:var(--body);background:var(--field)}
+  & :is(input,textarea,select,.search,.filter){background-color:var(--field);border-color:var(--edge)}
+  & .filter input{background:transparent}
+  & select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23b6cad6' stroke-width='1.7'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E")}
+  & input::placeholder,& textarea::placeholder{color:#95a9b9}
+  & :is(.search:hover,.filter:focus-within,button.card:hover,.ideaChoice:hover){border-color:#53b79b}
+  & .checkbox{border-color:#839ba9}
+  & .checkbox:hover{background:var(--mint)}
+  & :is(.done .checkbox,.checkbox.checked){background:var(--green);border-color:var(--green);color:#063129}
+  & :is(.quick button,.stepList button,.presets button,.scanStats button){background:var(--field);color:var(--body)}
+  & :is(.quick button:hover,.quick button.chosen,.stepList button:hover,.ideaChoice:has(:checked),.markets .on,.markets button:hover,.scanStats button:hover,.scanStats button[aria-pressed=true]){background:var(--mint);border-color:#43b68f;color:var(--green)}
+
+  & :is(.avatar,.green,.tag.green,.payResult,.checkNotice,.listing .verify){background:var(--mint);color:var(--green)}
+  & .payResult small{color:#a6e4cd}
+  & :is(.purple,.tag.purple,.presets button b,.presets button[aria-pressed=true],.btn.aiWrite){background:#342c50;color:var(--violet);border-color:#5d4d82}
+  & .btn.aiWrite:hover{background:#473964;border-color:#9276c7}
+  & :is(.blue,.tag.blue){background:#193956;color:#92c8ff}
+  & :is(.orange,.tag.orange,.findings .tag.orange,.draftHint){background:#49341e;color:var(--amber)}
+  & .rose{background:#482837;color:#ffa4bb}
+  & .cyan{background:#143c46;color:#88dfe8}
+  & .gray{background:#293846;color:#c0d0dc}
+  & .track{background:#314452}
+  & .rule{border-color:#354955}
+  & .legend i{background:var(--chart-target)}
+  & .legend button+button i{background:var(--chart-paid)}
+  & .column b{background:var(--panel);border-color:var(--chart-target)}
+  & .column b.paid{border-color:var(--chart-paid)}
+  & .column.isHover b{background:var(--chart-target)}
+  & .column.isHover b.paid{background:var(--chart-paid)}
+  & .tip{background:#0a171ef7;border:1px solid var(--edge)}
+  & .toast{box-shadow:0 0 0 1px #77d9ae55,0 6px 24px #0005}
+
+  & .card.scanStatus{background:linear-gradient(110deg,#16322f,var(--panel) 75%);border-color:#315449}
+  & :is(.draftBox,.fields .draftBox,.webQuote,.listingDetail,.why,.draftPeek:hover){background:#13272b;border-color:#31514e}
+  & :is(.draftPeek,.why .notes){border-color:#47625d}
+  & .liveResult{background:var(--field);border-color:var(--line)}
+  & .listing .verify:hover{background:#205647}
+  & .draftLanguages{background:var(--field)}
+  & .draftLanguages button:not([aria-pressed=true]){color:var(--body)}
+  & :is(.draftBox small.long,.scanStats button:nth-child(4) b){color:var(--amber)}
+  & :is(.scanReport b,.scanStats button:nth-child(3) b,.presets button svg,.draftState svg,.brainstorm h2 svg,.contentWriter strong svg,.contentLink svg){color:var(--violet)}
+  & .why li::marker,& .auditDetail li::marker{color:var(--violet)}
+}
+@media(max-width:820px){
+  :root[data-theme=dark] .hero{
+    background-image:linear-gradient(90deg,#113234 0%,#113234e3 45%,#11323422 95%),url('/panel/bay-night.svg');
+    background-size:100% 100%,auto 100%;
+    background-position:left,right center;
+  }
+}

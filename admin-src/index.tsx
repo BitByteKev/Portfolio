@@ -2,8 +2,10 @@ import {useEffect,useState, type FormEvent} from 'react'
 import {createRoot} from 'react-dom/client'
 import {Globe2,LockKeyhole,Eye,EyeOff,LoaderCircle} from 'lucide-react'
 import Dashboard from './dashboard'
+import {ThemeToggle} from './theme'
 import './globals.css'
 import './tools.css'
+import './theme.css'
 
 const setup=new URLSearchParams(location.hash.slice(1)).get('setup')||''
 if(setup)history.replaceState(null,'','/admin')
@@ -67,7 +69,7 @@ function Access(){
  return <div className="gate">
   <div className="entry card">
    <div className="entryArt"><div className="brand"><img src="/panel/favicon.svg" alt=""/>KC Digital</div>
-    <button className="lang" onClick={()=>{localStorage.setItem('kc-lang',es?'en':'es');setEs(!es)}}><Globe2/>{es?'ES':'EN'}</button></div>
+    <div className="entryTools"><ThemeToggle es={es}/><button className="lang" onClick={()=>{localStorage.setItem('kc-lang',es?'en':'es');setEs(!es)}}><Globe2/>{es?'ES':'EN'}</button></div></div>
    {state==='wait'?<div className="empty"><LoaderCircle className="spin"/></div>:state==='offline'?<div className="empty"><p>{t('The dashboard is temporarily unavailable.','El panel no está disponible.')}</p><button className="btn" onClick={load}>{t('Retry','Reintentar')}</button></div>:
    <form key={state} className="accessForm" onSubmit={submit}>
      <h1>{first?t('Set up your dashboard','Configura tu panel'):changing?t('Change password','Cambiar contraseña'):t('Welcome back','Te damos la bienvenida')}</h1>

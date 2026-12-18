@@ -41,8 +41,8 @@ export function Chart({data,es,period,select}:{data:Data,es:boolean,period:strin
     {[0,1,2,3,4].map(i=><div key={i} className="rule" style={{top:i*25+'%'}}><span>{money((4-i)*step)}</span></div>)}
     <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="lines">
      <defs><linearGradient id="green" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stopColor="#12cb85" stopOpacity=".3"/><stop offset="100%" stopColor="#12cb85" stopOpacity=".015"/></linearGradient></defs>
-     {target&&<><path d={curve(points)+' L100 100 L0 100 Z'} fill="url(#green)"/><path d={curve(points)} vectorEffect="non-scaling-stroke" stroke="#08b87b" strokeWidth="2.8" fill="none"/></>}
-     {actual&&<path d={curve(vals.map((v,i)=>[x(i),y(v.paid)]).filter((_,i)=>vals[i].has))} vectorEffect="non-scaling-stroke" fill="none" stroke="#776be2" strokeWidth="2.6"/>}
+     {target&&<><path d={curve(points)+' L100 100 L0 100 Z'} fill="url(#green)"/><path d={curve(points)} vectorEffect="non-scaling-stroke" stroke="var(--chart-target,#08b87b)" strokeWidth="2.8" fill="none"/></>}
+     {actual&&<path d={curve(vals.map((v,i)=>[x(i),y(v.paid)]).filter((_,i)=>vals[i].has))} vectorEffect="non-scaling-stroke" fill="none" stroke="var(--chart-paid,#776be2)" strokeWidth="2.6"/>}
     </svg>
     {vals.map((v,i)=><div key={v.id} className={'column '+(hover===i?'isHover':'')} style={{left:x(i)+'%'}}>
      {target&&<b style={{top:y(v.goal)+'%'}}/>}{actual&&v.has&&<b className="paid" style={{top:y(v.paid)+'%'}}/>}

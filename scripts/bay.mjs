@@ -87,4 +87,28 @@ for(let i=0;i<85;i++){let x=Math.round(1080+random()*334);let y=Math.round(228-(
 }
 rect(0,0,1400,228,'url(#mist)')
 art+='<rect width="100%" height="100%" filter="url(#grain)" opacity=".095" style="mix-blend-mode:multiply"/></svg>'
-writeFileSync('dist/panel/bay.svg',art.replace(/\d+\.\d{3,}/g,n=>Number(n).toFixed(1)))
+const scene=art.replace(/\d+\.\d{3,}/g,n=>Number(n).toFixed(1))
+writeFileSync('dist/panel/bay.svg',scene)
+
+// Reuse the same skyline, bridge and palms for a moonlit bay.
+const night={
+ '#aeeadf':'#10223f','#f5f8d8':'#326180','#fff6cf':'#7fa5ad','#dcf6eb':'#113234',
+ '#9edecd':'#1a5665','#60c6b3':'#0d2d40','#fff7ad':'#84c4c8','#fff8d3':'#7fb6cf',
+ '#fffde2':'#e2f6eb','#fffef0':'#456582','#a9deca':'#2e566d','#7fc8b6':'#25435c',
+ '#75bdb1':'#173649','#63ada4':'#173140','#36958e':'#112838','#247c7b':'#0c1c2a',
+ '#509f93':'#163140','#277c75':'#112736','#207970':'#0e2432','#146866':'#102534',
+ '#1c7169':'#0d2634','#ddf9dc':'#9fddd9','#edfbce':'#ffca7b','#298e89':'#236886',
+ '#e6ffeb':'#569eaa','#fff8ce':'#9bdcd6','#287570':'#172e3d','#286c6a':'#0d2330',
+ '#236865':'#4b717e','#15524f':'#0b212b','#fffef2':'#8eb7c0','#096661':'#183944',
+ '#167e72':'#0e3542','#155453':'#0e2732','#238773':'#123946','#106352':'#0e2b34',
+ '#17685b':'#0c2832','#0c564e':'#0a202a','#094e47':'#091d27','#063e3b':'#071b24',
+ '#074b41':'#081d24','#06463c':'#061920','#09594b':'#0c2630'
+}
+let stars=''
+for(let i=0;i<90;i++){
+ const x=Math.round(450+random()*950),y=Math.round(random()*84)
+ stars+='<circle cx="'+x+'" cy="'+y+'" r="'+(i%6?'.75':'1.25')+'" fill="#dafff3" opacity=".65"/>'
+}
+const moonlit=scene.replace('preserveAspectRatio="none"','preserveAspectRatio="xMidYMid slice"').replace(/#[0-9a-f]{6}/g,color=>night[color]||color)
+ .replace('<ellipse',stars+'<ellipse').replace('cy="94" r="59"','cy="75" r="32"')
+writeFileSync('dist/panel/bay-night.svg',moonlit)

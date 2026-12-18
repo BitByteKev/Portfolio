@@ -3,6 +3,7 @@ import {useState,useEffect,useRef,type ReactNode} from 'react'
 import {format,parseISO,addDays,startOfWeek} from 'date-fns'
 import {es as spanish,enUS} from 'date-fns/locale'
 import {Income} from './income'
+import {ThemeChoices,ThemeToggle} from './theme'
 import {Brainstorm} from './content'
 import {ideaDefaults,hasContent} from './content.mjs'
 import {draftFor} from './outreach.mjs'
@@ -423,7 +424,7 @@ export default function Dashboard({start,day,hour,revision,capacity,signOut,chan
   switch(overlay){
    case 'brainstorm':return <Brainstorm t={t} edit={row=>show('ideas',row)} add={addIdeas} busy={busy}/>
    case 'quick':return <><h2>{t('Quick add|Agregar')}</h2><div className="quick">{quick.map(([key,label,I,stage])=><button key={label} onClick={()=>show(key,stage?{stage}:{})}><I/>{t(label)}</button>)}</div></>
-   case 'options':return <><h2>{t("Workspace settings|Configuración")}</h2><div className="choices">
+   case 'options':return <><h2>{t("Workspace settings|Configuración")}</h2><ThemeChoices t={t}/><div className="choices">
     <button onClick={()=>show('options',prefs)}><Settings2/>{t('Names and targets|Nombres y metas')}<ChevronRight/></button>
     <button onClick={lang}><Globe2/>{t('Switch to Spanish|Cambiar a inglés')}<ChevronRight/></button>
     <button onClick={changePassword}><LockKeyhole/>{t('Change password|Cambiar contraseña')}<ChevronRight/></button>
@@ -470,6 +471,7 @@ export default function Dashboard({start,day,hour,revision,capacity,signOut,chan
     <button aria-label={t('Toggle navigation|Alternar menú')} className="icon" onClick={()=>window.innerWidth<=900?drawer(!mobile):setFold(!fold)}><PanelLeft/></button>
     <i className="divider"/><b>{t(selected[1])}</b>
     <button className="search" onClick={()=>{search('');open('search')}}><Search/><span>{t('Search…|Buscar…')}</span><kbd>⌘ K</kbd></button>
+    <ThemeToggle es={es}/>
     <button className="lang" aria-label={t('Switch to Spanish|Cambiar a inglés')} onClick={lang}><Globe2/>{es?'ES':'EN'}</button>
     <i className="divider last"/><button aria-label={t('Notifications|Notificaciones')} className="icon bell" onClick={()=>{open('inbox');setSeen(signature);localStorage.setItem('kc-seen',signature)}}><Bell/>{signature&&signature!==seen&&<i/>}</button>
    </div></div>
