@@ -67,6 +67,8 @@
 @media(max-width:1000px){.listingRow{gap:9px;grid-template-columns:20px minmax(130px,1.2fr) minmax(110px,1fr) 74px 80px}.calc .two{grid-template-columns:1.2fr 1fr}.num{width:98px}}
 @media(max-width:720px){.calc .two{grid-template-columns:1fr}.summary{position:static}.listingRow{grid-template-columns:20px minmax(0,1fr) 80px;gap:10px}.listingRow .contacts{grid-column:2;grid-row:2}.listingRow>:nth-child(4){grid-row:2;grid-column:3;text-align:center}.listingRow>:last-child{grid-row:1;grid-column:3}.markets{gap:7px}.markets button{font-size:.82rem;padding:9px}.filters select{font-size:.87rem;min-width:138px}.pickLine small{margin-left:0;width:100%}.prospectList>.between:first-child{align-items:flex-start;flex-direction:column}.accessForm{padding:23px}.entryArt{height:133px}.accessForm input,.num input{font-size:1rem}.contacts a{font-size:.78rem}.listing .business{font-size:.88rem}.stack,.calc .card{min-width:0}}
 .scanStatus{background:linear-gradient(103deg,#f0faf5,#fff 75%);border-color:#d5e9df}
+.scanActions{flex-wrap:wrap}
+.scanReport b{color:#5c3c9e}
 .scanStatus h2{margin-bottom:5px}
 .scanStatus .between{flex-wrap:wrap}
 .scanStats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:17px 0 13px}
@@ -87,7 +89,9 @@
 .listing .verify{padding:6px 8px;background:#e6f7f0;border-radius:7px}
 .listing .verify:hover{background:#d8f0e5}
 .auditDetail{padding:13px;background:white;border-radius:10px;line-height:1.55}
-.auditDetail p{font-size:.87rem;color:var(--ink);margin:6px 0}
+.auditDetail .between{flex-wrap:wrap;margin-bottom:6px}
+.auditDetail ul{font-size:.87rem;color:var(--ink);margin:9px 0;padding-left:18px}
+.auditDetail li::marker{color:#7152c3}
 .auditBtns{gap:10px;margin-top:6px}
 .checkBusiness{overflow-wrap:anywhere;position:relative}
 .checkBusiness h2{margin-top:5px;margin-bottom:7px}

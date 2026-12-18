@@ -74,5 +74,6 @@ export function asLead(r,draft=draftFor(r)){
     source:r.discovered?'discovery':'coast',directoryId:r._id,email:r.email||'',phone:r.phone||'',website:r.website||'',
     address:r.address||'',industry:r.category||'',sourceRelease:r.sourceRelease||'',sourceId:r.sourceId||'',providers:r.providers||'',
     checkType:r.checkType||'',qualifiedAt:r.qualifiedAt??r.screenedAt??r.audit?.date??'',siteHealth:r.siteHealth||'',auditSignals:r.audit?.signals.join(',')||'',
+    auditStrength:r.audit?.strength||'',copyrightYear:String(r.audit?.copyrightYear||''),
     ...draftFields(draft)}
 }

@@ -78,7 +78,7 @@ test('Site health is the inverse of the penalty, with old scoring versions exclu
  const better=assess(html.replace('<html>','<html><meta name="viewport" content="initial-scale=1, minimum-scale=1, maximum-scale=5">'),'https://example.org')
  const filter=prospectFilter().$and[1].$or[1]
  assert.ok(health(poor.score)<=30&&poor.score>=filter['audit.score'].$gte)
- assert.equal(filter['audit.version'],2)
+ assert.equal(filter['audit.version'],3)
  assert.ok(health(better.score)>30&&!better.signals.includes('mobile'))
  assert.equal(filter['audit.outcome'],'redesign')
 })

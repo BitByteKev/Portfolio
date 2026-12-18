@@ -1,9 +1,8 @@
-import {screenBatch,directoryChanges,directoryKeys} from './qualify.mjs'
+import {screenBatch,directoryChanges,directoryKeys,contactFilter} from './qualify.mjs'
 import {randomUUID} from 'node:crypto'
 import {getSanDiego,getTijuana} from './sources.mjs'
-import {inspectWebsite,domainURL,social} from './homepage.mjs'
+import {inspectWebsite,domainURL,social,auditTTL,auditVersion} from './homepage.mjs'
 
-export const auditTTL=45*86400000
 export function shortlist(city,mexico,existing){
   const seen=new Set(existing.flatMap(directoryKeys))
   const picked=[]
@@ -21,32 +20,64 @@ export function shortlist(city,mexico,existing){
   take(mexico.filter(r=>!r.website))
   return picked
 }
-export async function reviewOne(rows,r){
-  const result=r.reviewIdentity?{outcome:'unknown',signals:['identity']}:await inspectWebsite(r.website)
-  const audit={...result,version:2,date:new Date().toISOString()}
-  await rows.updateOne({_id:r._id,website:r.website},{$set:{audit}})
-  return audit
+const hostname=url=>url.hostname.replace(/^www\./,'')
+export async function reviewOne(rows,r,inspect=inspectWebsite){
+  const result=r.reviewIdentity?{outcome:'unknown',signals:['identity']}:await inspect(r.website)
+  const url=domainURL(r.website)
+  const audit={...result,version:auditVersion,date:new Date().toISOString(),host:url?hostname(url):''}
+  const saved=await rows.updateOne({_id:r._id,website:r.website,dismissed:{$ne:true},reviewIdentity:{$ne:true}},{$set:{audit}})
+  return saved.matchedCount?audit:{outcome:'unknown',signals:['identity']}
 }
-export async function auditBatch(rows,limit=24){
-  const cutoff=new Date(Date.now()-auditTTL).toISOString()
-  const filter={website:{$ne:''},reviewIdentity:{$ne:true},$or:[{audit:{$exists:false}},{'audit.date':{$lt:cutoff}},{'audit.version':{$ne:2},'audit.score':{$gte:70}}]}
-  const list=await rows.find(filter,{projection:{website:1}}).sort({'audit.score':-1,discovered:-1,order:1}).limit(limit*5).toArray()
-  const seen=new Set(),queue=[]
-  for(const row of list){
+
+// A directory URL is only a scheduling hint. Qualification always depends on
+// the HTML and final protocol of a successful homepage check.
+async function siteQueue(rows,market,category,limit,cutoff,seen){
+  const filter={market,...(category?{category}:{}),website:{$type:'string',$ne:''},
+    reviewIdentity:{$ne:true},dismissed:{$ne:true},$and:[contactFilter,
+      {$or:[{'audit.version':{$ne:auditVersion}},{'audit.date':{$lt:cutoff}},{'audit.date':{$exists:false}}]}]}
+  const cursor=rows.aggregate([
+    {$match:filter},
+    {$project:{website:1,order:1,priority:{$add:[
+      {$cond:[{$eq:['$audit.outcome','redesign']},8,0]},
+      {$cond:[{$regexMatch:{input:'$website',regex:/\.(?:htm|shtml|asp|cfm)(?:[?#]|$)/i}},4,0]},
+      {$cond:[{$regexMatch:{input:'$website',regex:/^http:/i}},2,0]},
+      {$cond:[{$gt:['$email','']},1,0]}
+    ]}}},
+    {$sort:{priority:-1,order:1,_id:1}}
+  ],{batchSize:Math.max(100,limit*2)})
+  const queue=[]
+  for await(const row of cursor){
     const url=domainURL(row.website)
-    const host=url?.hostname.replace(/^www\./,'')
-    if(!host||social(host)||seen.has(host))continue
-    seen.add(host);queue.push(row)
-    if(queue.length===limit)break
+    if(!url||social(url.hostname)||seen.has(hostname(url)))continue
+    seen.add(hostname(url))
+    queue.push(row)
+    if(queue.length>=limit)break
   }
-  const counts={attempted:0,redesign:0,unknown:0}
+  return queue
+}
+
+export async function auditBatch(rows,limit=64,scope={},inspect=inspectWebsite){
+  const cutoff=new Date(Date.now()-auditTTL).toISOString()
+  const recent=await rows.distinct('audit.host',{'audit.date':{$gte:cutoff},'audit.version':auditVersion})
+  const markets=scope.market?[scope.market]:['San Diego','Tijuana']
+  const queues=await Promise.all(markets.map(m=>siteQueue(rows,m,scope.category,limit,cutoff,new Set(recent))))
+  const queue=[],seen=new Set()
+  for(let i=0;i<limit&&queue.length<limit;i++){
+    for(const list of queues){
+      const item=list[i]
+      if(!item||queue.length>=limit)continue
+      const host=hostname(domainURL(item.website))
+      if(!seen.has(host)){seen.add(host);queue.push(item)}
+    }
+  }
+  const counts={attempted:0,redesign:0,strong:0,unknown:0}
   const until=Date.now()+85000
   async function worker(){
     while(queue.length&&Date.now()<until){
-      const item=queue.shift()
-      const {outcome}=await reviewOne(rows,item)
+      const audit=await reviewOne(rows,queue.shift(),inspect)
       counts.attempted++
-      if(outcome==='redesign'||outcome==='unknown')counts[outcome]++
+      if(audit.outcome==='redesign'||audit.outcome==='unknown')counts[audit.outcome]++
+      if(audit.strength==='strong')counts.strong++
     }
   }
   await Promise.all(Array.from({length:4},worker))
@@ -91,6 +122,14 @@ export async function runDiscovery(database,scheduled,options={}){
   if(!job)return {skipped:true}
   const owner={_id:'discovery',token}
   try{
+    const audit=options.audit||auditBatch
+    const rows=database.collection('directory')
+    if(options.sites){
+      const batch=await audit(rows,64,options.sites)
+      const last={...batch,mode:'outdated',scope:options.sites,at:new Date().toISOString()}
+      await metadata.updateOne(owner,{$set:{last,lastAudit:last},$unset:{error:1}})
+      return {last}
+    }
     let feeds=job.feeds
     const fetchNew=job.lastDay!==day||feeds?.indexed==null
     if(fetchNew){
@@ -98,11 +137,11 @@ export async function runDiscovery(database,scheduled,options={}){
       await metadata.updateOne(owner,{$set:{feeds,lastDay:day}})
     }
     const [batch,screen]=await Promise.all([
-      options.skipAudit?{attempted:0,redesign:0,unknown:0}:(options.audit||auditBatch)(database.collection('directory'),scheduled||fetchNew?24:12),
+      options.skipAudit?{attempted:0,redesign:0,unknown:0}:audit(rows,scheduled?96:24),
       (options.screen||screenBatch)(database,scheduled?96:48)
     ])
     const last={...batch,domains:screen,at:new Date().toISOString(),added:fetchNew?feeds.added:0}
-    await metadata.updateOne(owner,{$set:{last,...(scheduled?{screenDay:day}:{})},$unset:{error:1}})
+    await metadata.updateOne(owner,{$set:{last,...(!options.skipAudit?{lastAudit:last}:{}),...(scheduled?{screenDay:day}:{})},$unset:{error:1}})
     return {last,feeds}
   }catch(e){
     await metadata.updateOne(owner,{$set:{error:true}})

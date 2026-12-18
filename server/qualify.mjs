@@ -1,10 +1,11 @@
 import {resolve4,resolve6} from 'node:dns/promises'
 import {dedupe} from './sources.mjs'
+import {auditVersion,auditTTL} from './homepage.mjs'
 import {lookupBusiness} from './places.mjs'
 import {permitted} from './security.mjs'
 
 const day=86400000
-export const maxHealth=30
+export const contactFilter={$or:[{phone:{$type:'string',$ne:''}},{email:{$type:'string',$ne:''}}]}
 export const mapsLimit=20
 export const recentCheck=now=>new Date(now-7*day).toISOString()
 // audit.score is a penalty. The score shown to Kevin is website health.
@@ -13,12 +14,12 @@ export function prospectFilter(now=Date.now()){
   const listing={website:'',possibleDomain:{$ne:true},$or:[
     {directoryLead:true},{screenedAt:{$gte:recentCheck(now)}}
   ]}
-  const redesign={website:{$type:'string',$ne:''},'audit.version':2,'audit.outcome':'redesign',
-    'audit.date':{$gte:new Date(now-45*day).toISOString()},
-    'audit.signals':{$in:['legacy','mobile']},'audit.signals.1':{$exists:true},
-    'audit.score':{$gte:100-maxHealth,$lte:100}}
+  const redesign={website:{$type:'string',$ne:''},'audit.version':auditVersion,'audit.outcome':'redesign',
+    'audit.date':{$gte:new Date(now-auditTTL).toISOString()},'audit.strength':{$in:['strong','possible']},
+    'audit.signals':{$in:['mobile','desktop','fixed','tables','legacy','flash','frames']},
+    'audit.score':{$gte:0,$lte:100}}
   return {dismissed:{$ne:true},reviewIdentity:{$ne:true},$and:[
-    {$or:[{phone:{$type:'string',$ne:''}},{email:{$type:'string',$ne:''}}]},
+    contactFilter,
     {$or:[listing,redesign]}
   ]}
 }

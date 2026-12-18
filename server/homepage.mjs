@@ -67,41 +67,90 @@ async function allowed(url,signal){
   }
   return false
 }
+export const auditVersion=3
+export const auditTTL=45*86400000
+const penalties={flash:65,frames:65,desktop:60,mobile:45,fixed:35,tables:30,legacy:25,
+  stale:15,http:20,contact:15,title:10,description:5}
+const hiddenTags=new Set(['script','style','noscript','template'])
+const wide=value=>/^(?:[89]\d{2}|[1-9]\d{3,})(?:px)?$/i.test(value?.trim()||'')
+function fixedLayout(tag,a){
+  const wrapper=tag==='body'||tag==='main'||tag==='table'||
+    (tag==='div'&&/\b(?:wrapper|container|page|site|layout)\b/i.test([a.id,a.class].join(' ')))
+  if(!wrapper||/\bmax-width\s*:/i.test(a.style||''))return false
+  return wide(a.width)||wide(a.style?.match(/(?:^|;)\s*(?:min-)?width\s*:\s*(\d+px)\s*(?:!important\s*)?(?:;|$)/i)?.[1])
+}
+function copyrightYear(text){
+  let latest=0
+  // Use the last year of a range. Ignore arbitrary dates in posts and titles.
+  for(const marker of text.matchAll(/(?:©|\bcopyright\b|\(c\)|derechos reservados)[^0-9]{0,45}((?:19|20)\d{2})\b(?:\s*[-–—/]\s*((?:19|20)?\d{2})\b)?/gi)){
+    const year=marker[2]||marker[1]
+    latest=Math.max(latest,year.length===2?2000+Number(year):Number(year))
+  }
+  return latest
+}
 export function assess(html,url){
-  if(!/<(?:body|html)\b/i.test(html)||/captcha-delivery|cf-chl-|<title[^>]*>\s*(just a moment|attention required|access denied|robot check|403 forbidden|verify you are human|checking your browser)/i.test(html))
+  if(!/<(?:body|html)\b/i.test(html)||/captcha-delivery|cf-chl-|<title[^>]*>\s*(just a moment|attention required|access denied|robot check|403 forbidden|verify you are human|checking your browser|domain for sale|404\b|page not found)/i.test(html))
     return {outcome:'unknown',signals:['restricted']}
-  const missing=new Set(['mobile','title','description','contact'])
-  let legacy=false,title=false,hidden=0,visible=''
+  const missing=new Set(['title','description','contact'])
+  let mobile=false,desktop=false,legacy=false,fixed=false,flash=false,frames=false
+  let depth=0,layoutTables=0,nested=false,title=false,hidden=0,visible=''
   const parser=new Parser({
     onopentag(tag,a){
-      if(['script','style','noscript','template'].includes(tag))hidden++
+      if(hiddenTags.has(tag))hidden++
+      if(hidden)return
       if(tag==='title')title=true
       if(tag==='meta'){
-        if(a.name?.toLowerCase()==='viewport'&&/(?:width\s*=\s*device-width|initial-scale\s*=\s*1(?:\.0*)?(?:\s*[,;]|\s*$))/i.test(a.content))missing.delete('mobile')
-        if(a.name?.toLowerCase()==='description'&&a.content?.trim())missing.delete('description')
+        const content=a.content||''
+        if(a.name?.trim().toLowerCase()==='viewport'){
+          const width=content.match(/\bwidth\s*=\s*([\w.-]+)/i)?.[1]
+          if(wide(width))desktop=true
+          if(width?width.toLowerCase()==='device-width':/initial-scale\s*=\s*1(?:\.0*)?(?:\s*[,;]|\s*$)/i.test(content))mobile=true
+        }
+        if(a.name?.toLowerCase()==='description'&&content.trim())missing.delete('description')
       }
-      if(['frameset','marquee','font','center'].includes(tag))legacy=true
+      if(tag==='frameset')frames=true
+      if(['marquee','font','center','blink'].includes(tag))legacy=true
+      if((tag==='object'||tag==='embed')&&/shockwave-flash|\.swf(?:[?#\s]|$)/i.test([a.type,a.data,a.src].join(' ')))flash=true
+      if(fixedLayout(tag,a))fixed=true
+      if(tag==='table'){
+        if(++depth>1)nested=true
+        if(a.cellpadding!=null||a.cellspacing!=null||a.bgcolor||a.align||a.role==='presentation')layoutTables++
+      }
       if(tag==='form'||(tag==='a'&&/^(mailto:|tel:|sms:)|contact|cotiza|quote|estimate|wa\.me|whatsapp|reserv|citas?|book|schedule|call-us/i.test(a.href||'')))missing.delete('contact')
     },
     onclosetag(tag){
+      if(hiddenTags.has(tag)){hidden--;return}
+      if(hidden)return
       if(tag==='title')title=false
-      if(['script','style','noscript','template'].includes(tag))hidden--
+      if(tag==='table')depth--
     },
     ontext(s){
-      if(title&&s.trim())missing.delete('title')
-      if(!hidden&&visible.length<80000)visible+=' '+s.trim().slice(0,80000)
+      if(hidden)return
+      if(title){if(s.trim())missing.delete('title');return}
+      if(visible.length<80000&&s.trim())visible+=' '+s.trim().slice(0,80000-visible.length)
     }
   })
   parser.end(html)
-  if(/domain (is )?for sale|this (domain|website) (is )?parked|buy this domain|coming soon|under construction|próximamente|sitio en construcción/i.test(visible.slice(0,320)))
+  const text=visible.trim().replace(/\s+/g,' ')
+  if(/domain (is )?for sale|this (domain|website) (is )?parked|buy this domain|coming soon|under construction|próximamente|sitio en construcción|default (web )?page|future home of|sitio (web )?en mantenimiento|website (is )?currently unavailable/i.test(text.slice(0,320)))
     return {outcome:'unknown',signals:['placeholder']}
-  if(visible.trim().length<60)return {outcome:'unknown',signals:['limited']}
-  if(/[\w.-]+@[\w.-]+\.\w+|(?:\d[\s.()-]*){10}|contact us|contáctanos/i.test(visible))missing.delete('contact')
-  const signals=[...missing]
-  if(legacy)signals.push('legacy')
-  if(new URL(url).protocol==='http:')signals.push('http')
-  const score=signals.reduce((n,k)=>n+({mobile:45,legacy:25,contact:20,http:20,title:15,description:5})[k],0)
-  return {signals,score:Math.min(score,100),outcome:score>=40?'redesign':signals.length?'minor':'clear'}
+  if(text.length<60)return {outcome:'unknown',signals:['limited']}
+  if(/[\w.-]+@[\w.-]+\.\w+|(?:\d[\s.()-]*){10}|contact us|contáctanos/i.test(text))missing.delete('contact')
+
+  const year=copyrightYear(text)
+  const stale=year>=1990&&year<=new Date().getUTCFullYear()-4
+  const http=new URL(url).protocol==='http:'
+  const tables=nested&&layoutTables>=2
+  const design=[flash&&'flash',frames&&'frames',desktop?'desktop':!mobile&&'mobile',
+    fixed&&'fixed',tables&&'tables',legacy&&'legacy'].filter(Boolean)
+  // Missing metadata, HTTP or a copyright year cannot qualify a site on their own.
+  // Keep a single mobile warning distinct from corroborated redesign opportunities.
+  const strong=flash||frames||desktop||design.length>=2||(design.length>0&&(stale||http))
+  const strength=strong?'strong':!mobile?'possible':''
+  const signals=[...design,...(stale?['stale']:[]),...(http?['http']:[]),...missing]
+  const score=Math.min(100,signals.reduce((sum,key)=>sum+penalties[key],0))
+  return {signals,score,...(stale?{copyrightYear:year}:{}),...(strength?{strength}:{}),
+    outcome:strength?'redesign':signals.length?'minor':'clear'}
 }
 export async function inspectWebsite(raw){
   const signal=AbortSignal.timeout(10500)

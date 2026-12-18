@@ -2,7 +2,7 @@ import {useEffect,useState,useMemo} from 'react'
 import {Draft,type Message} from './draft'
 import {asLead,draftFor,draftFields} from './outreach.mjs'
 import {MessageSquareText,Search,MapPin,Check,Plus,Mail,Phone,Globe2,LoaderCircle,Download} from 'lucide-react'
-import {Verification,Scan,label,stamp,check,mapsLink,outcome,type Automation,type Business} from './verification'
+import {Verification,Scan,evidence,label,stamp,check,mapsLink,outcome,type Automation,type Business} from './verification'
 import {type Row} from './plan'
 const clean=(str='')=>str.toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g,'')
 const format=(v:number)=>v.toLocaleString('en-US')
@@ -11,9 +11,9 @@ function url(s:string){
 }
 function identity(p:Row){return [p.directoryId||p._id,clean(p.name),p.email?.toLowerCase(),p.phone?.replace(/\D/g,'').slice(-10)].map((s,i)=>s?(i+':'+s):'').filter(Boolean)}
 type Results={automation:Automation,items:Business[],counts:{_id:string,count:number}[],categories:string[],total:number,available:number,page:number,size:number}
-const empty={market:'',category:'',focus:'',radius:'',q:'',sort:'rank'}
+const empty={market:'',category:'',focus:'',contact:'',radius:'',q:'',sort:'rank'}
 export function Discovery({people,t,add,busy,edit}:{people:Row[],t:(s:string)=>string,add:(a:Row[])=>void,busy:boolean,edit:(r:Row)=>void}){
- const [filters,setFilters]=useState(empty)
+ const [filters,setFilters]=useState(()=>new URLSearchParams(location.search).get('focus')==='redesign'?{...empty,focus:'redesign'}:empty)
  const [page,setPage]=useState(0)
  const [results,setResults]=useState<Results>()
  const [loading,setLoading]=useState(true)
@@ -36,7 +36,10 @@ export function Discovery({people,t,add,busy,edit}:{people:Row[],t:(s:string)=>s
   try{
    const r=await check(row,row.website?'homepage':'domains')
    if(r.status==='limit'){error(t('Daily site check limit reached.|Límite diario alcanzado.'));return}
-   if(!row.website){
+   if(row.website){
+    const audit=r.audit
+    notify(row.name+' · '+(audit.outcome==='redesign'?label(audit,t):t(outcome[audit.outcome])))
+   }else{
     const notes:Record<string,string>={
      clear:'No match for likely domains. Check other names before outreach.|Sin coincidencias en dominios probables. Verifica otros nombres antes de contactar.',
      possible:'Possible domain found. This listing is on hold.|Se encontró un dominio probable. Registro en pausa.',
@@ -99,9 +102,9 @@ export function Discovery({people,t,add,busy,edit}:{people:Row[],t:(s:string)=>s
  function csv(){
   const safe=(v:string)=>'"'+(/^\s*[=+@\-\t\r]/.test(v)?"'":'')+v.replaceAll('"','""')+'"'
   const rows=selected.length?selected:results?.items||[]
-  const cols=['name','market','category','phone','email','website','address','sourceId','sourceRelease','providers','checkType','qualifiedAt','siteHealth','signals','outreachLanguage','outreachSubject','outreachBody']
+  const cols=['name','market','category','phone','email','website','address','sourceId','sourceRelease','providers','checkType','qualifiedAt','siteHealth','auditStrength','signals','outreachLanguage','outreachSubject','outreachBody']
   const text=[cols.join(','),...rows.map(item=>{
-    const row:Row={...item,signals:item.audit?label(item.audit,t):'',...draftFields(message(item))}
+    const row:Row={...item,auditStrength:item.audit?.strength||'',signals:item.audit?label(item.audit,t):'',...draftFields(message(item))}
     return cols.map(k=>safe(String(row[k]||''))).join(',')
   })].join('\r\n')
   const a=document.createElement('a')
@@ -114,18 +117,23 @@ export function Discovery({people,t,add,busy,edit}:{people:Row[],t:(s:string)=>s
  function move(n:number){setPage(n);expand('');document.querySelector('.discover')?.scrollIntoView({block:'start'})}
  return <>
  {review&&<Verification row={review} t={t} close={changed=>{if(changed)pick(a=>a.filter(r=>r._id!==review._id));setReview(undefined);refresh()}}/>}
- <Scan t={t} job={results?.automation} refresh={refresh} focus={filters.focus} choose={focus=>{setPage(0);setFilters({...empty,focus:filters.focus===focus?'':focus});expand('')}}/>
+ <Scan t={t} job={results?.automation} refresh={refresh} focus={filters.focus} market={filters.market} category={filters.category}
+   choose={focus=>{
+     setPage(0);expand('');notify('');error('')
+     setFilters({...empty,market:filters.market,category:filters.category,focus})
+   }}/>
  <section className="card discover pad">
    <div className="between"><h2>{t('Local businesses|Negocios locales')}</h2><button className="textLink" onClick={()=>{setFilters(empty);setPage(0)}}>{t('Clear filters|Quitar filtros')}</button></div>
    <div className="markets">{['','San Diego','Tijuana'].map(m=><button key={m} className={m===filters.market?'on':''} onClick={()=>change('market',m)}>{m?<MapPin/>:<Globe2/>}{m||t('All markets|Ambos mercados')} <b>{results?format(m?marketCount(m):results.available):'…'}</b></button>)}</div>
    <label className="filter tall"><Search/><input type="search" placeholder={t('Business, category, ZIP code or neighborhood…|Negocio, giro, código postal o colonia…')} value={filters.q} onChange={e=>change('q',e.target.value)}/></label>
    <div className="filters">
     {field('category',[['','All industries|Todos los sectores'],...(results?.categories||[]).map(c=>[c,c])],'Industry|Sector')}
-    {field('focus',[['','All prospects|Todos los prospectos'],['directory','Needs review|Por revisar'],['missing','No site detected|Sin sitio detectado'],['redesign','Site score ≤ 30|Puntaje web ≤ 30'],['new','Checked in 7 days|Revisados en 7 días'],['email','Has email|Con correo'],['phone','Has phone|Con teléfono']],'Contact filter|Filtro de contacto')}
+    {field('focus',[['','All prospects|Todos los prospectos'],['directory','Needs review|Por revisar'],['missing','No site detected|Sin sitio detectado'],['redesign','Outdated sites|Sitios desactualizados'],['new','Checked in 7 days|Revisados en 7 días']],'Prospect type|Tipo de prospecto')}
+    {field('contact',[['','All contacts|Todos los contactos'],['email','Has email|Con correo'],['phone','Has phone|Con teléfono']],'Contact filter|Filtro de contacto')}
     {filters.market==='San Diego'&&field('radius',[['','All distances|Cualquier distancia'],['30','Within 30 mi|Hasta 30 mi'],['5','Within 5 mi|Hasta 5 mi'],['15','Within 15 mi|Hasta 15 mi']],'Distance from downtown San Diego|Distancia al centro de San Diego')}
     {field('sort',[['rank','Opportunities first|Oportunidades primero'],['new','Newest first|Más recientes'],['name','Business name|Nombre del negocio'],...(filters.market==='San Diego'?[['near','Nearest downtown|Cerca del centro']]:[])],'Sort|Ordenar')}
    </div>
-   <small>{t('Select a business to review its sources and draft. Confirm the website before reaching out.|Selecciona un negocio para revisar sus fuentes y borrador. Confirma su sitio antes de contactarlo.')}</small>
+   {filters.focus==='redesign'?<small>{t('Stronger evidence appears first by default. Check the layout on a phone before contacting the business.|Primero se muestran los casos con más indicios. Confirma el diseño en un teléfono antes de contactar al negocio.')}</small>:<small>{t('Select a business to review its sources and draft. Confirm the website before reaching out.|Selecciona un negocio para revisar sus fuentes y borrador. Confirma su sitio antes de contactarlo.')}</small>}
  </section>
  <section className="card pad prospectList">
    <div className="between"><h2>{loading?t('Searching…|Buscando…'):format(results?.total||0)+t(' listings| registros')}</h2>
@@ -144,6 +152,7 @@ export function Discovery({people,t,add,busy,edit}:{people:Row[],t:(s:string)=>s
      const existing=match(r),isOpen=expanded===r._id
      const site=url(r.website),audit=r.audit
      const unchecked=r.checkType==='directory'
+     const reasons=audit?evidence(audit,t):[]
      const maps=results.automation.maps
      const draft=message(r)
      const search='https://www.google.com/search?q='+encodeURIComponent(r.name+' '+r.market+' '+(r.phone||r.address))
@@ -152,8 +161,8 @@ export function Discovery({people,t,add,busy,edit}:{people:Row[],t:(s:string)=>s
         <input aria-label={r.name} type="checkbox" disabled={!!existing||busy} checked={selected.some(p=>p._id===r._id)} onChange={()=>choose(r)}/>
         <button className="business" onClick={()=>expand(isOpen?'':r._id)} aria-expanded={isOpen}><b>{r.name}</b><small>{r.category} · {r.market}{r.distanceMiles?' · '+Number(r.distanceMiles).toFixed(1)+' mi':''}</small>
          <span className="findings">
-          {site?<span className="tag purple">{t('Site health|Puntaje web')} · {r.siteHealth}/100</span>:unchecked?<span className="tag orange">{t('Needs review|Por revisar')}</span>:<span className="tag green">{t('No site detected|Sin sitio detectado')}</span>}
-         </span>{audit&&audit.signals.length>0&&<small>{t(label(audit,t).split(' · ')[0])}</small>}
+          {site?<span className="tag purple">{t(audit?.strength==='strong'?'Redesign candidate|Posible rediseño':'Review on mobile|Revisar en móvil')}</span>:unchecked?<span className="tag orange">{t('Needs review|Por revisar')}</span>:<span className="tag green">{t('No site detected|Sin sitio detectado')}</span>}
+         </span>{reasons.length>0&&<small>{reasons.slice(0,2).join(' · ')}</small>}
         </button>
         <div className="contacts">{r.email&&<a href={'mailto:'+encodeURIComponent(r.email).replace('%40','@')}><Mail/>{r.email}</a>}{r.phone&&<a href={'tel:'+r.phone.replace(/[^0-9+]/g,'')}><Phone/>{r.phone}</a>}<button className="textLink draftLink" onClick={()=>existing?edit(existing):expand(isOpen?'':r._id)}><MessageSquareText/>{t('Draft|Mensaje')} · {draft.language}</button></div>
         <div>{site?<a className="tag blue" href={site} target="_blank" rel="noreferrer">{t('Website|Sitio web')}</a>:unchecked?
@@ -168,8 +177,10 @@ export function Discovery({people,t,add,busy,edit}:{people:Row[],t:(s:string)=>s
         {site&&<a href={site} target="_blank" rel="noreferrer">{site}</a>}
         {r.discovered&&<small>{t('Discovered|Descubierto')} {stamp(r.discovered,t)}{r.registered&&' · '+t('Registry date|Fecha de registro')+' '+r.registered}</small>}
         {audit&&<section className="auditDetail">
-          <strong>{t(outcome[audit.outcome])}</strong><small>{stamp(audit.date,t)} · {t('Homepage HTML|HTML de inicio')}</small>
-          <p>{label(audit,t)||t('No major issues detected in the page markup.|No se detectaron problemas importantes en el HTML.')}</p>
+          <div className="between"><strong>{t('Why this site was flagged|Motivos de la selección')}</strong>
+           <span className="tag purple">{t('Site health|Puntaje web')} · {r.siteHealth}/100</span></div>
+          <small>{stamp(audit.date,t)} · {t('Homepage HTML|HTML de inicio')}</small>
+          <ul>{reasons.map(reason=><li key={reason}>{reason}</li>)}</ul>
           <small>{t('Confirm the design on a phone before suggesting a redesign.|Confirma el diseño en un teléfono antes de proponer cambios.')}</small>
         </section>}
 

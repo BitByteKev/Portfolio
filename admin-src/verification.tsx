@@ -1,14 +1,20 @@
 import {useEffect,useState,useRef} from 'react'
-import {LoaderCircle,ExternalLink,X,MapPin,Search,RefreshCw,Globe2} from 'lucide-react'
+import {LoaderCircle,ScanSearch,ExternalLink,X,MapPin,Search,RefreshCw,Globe2} from 'lucide-react'
 import {type Row} from './plan'
 
-export type Audit={date:string,signals:string[],outcome:string,score?:number}
+export type Audit={date:string,signals:string[],outcome:string,score?:number,strength?:string,copyrightYear?:number}
 export type Business=Row&{audit?:Audit}
 type Translate=(s:string)=>string
 type Match={status:string,name?:string,address?:string,website?:string,maps?:string,credits?:{name:string,uri:string}[]}
 const signals:Record<string,string>={
   identity:'Check that this website belongs to the business|Confirma que el sitio corresponde al negocio',
-  mobile:'No device-width mobile viewport|Falta ajuste al ancho de pantalla móvil',
+  mobile:'No mobile viewport setting|Falta ajuste para pantallas móviles',
+  desktop:'Viewport locked to desktop width|Ancho de pantalla fijo para escritorio',
+  fixed:'Wide, fixed-width layout|Diseño ancho de tamaño fijo',
+  tables:'Nested tables used for layout|Diseño con tablas anidadas',
+  frames:'Old-style frameset|Diseño antiguo con marcos',
+  flash:'Embedded Flash content|Contenido Flash incrustado',
+  stale:'Old copyright notice|Aviso de derechos de autor antiguo',
   title:'No page title|Página sin título',description:'No search description|Sin descripción para buscadores',
   legacy:'Outdated layout tags|Etiquetas de diseño antiguas',
   contact:'No clear contact or booking option in the HTML|No se detectó contacto o reserva en el HTML',
@@ -41,7 +47,9 @@ const statusText:Record<string,string>={
   ip:'Server IP is outside the allowed list|La IP del servidor no está autorizada',
   limit:'Maps check limit reached. You can still search and save directory leads.|Se alcanzó el límite de Maps. Puedes seguir buscando y guardando prospectos del directorio.'
 }
-export const label=(audit:Audit,t:Translate)=>audit.signals.map(s=>t(signals[s]||s)).join(' · ')
+export const evidence=(audit:Pick<Audit,'signals'|'copyrightYear'>,t:Translate)=>audit.signals.map(s=>
+  t(signals[s]||s)+(s==='stale'&&audit.copyrightYear?' ('+audit.copyrightYear+')':''))
+export const label=(audit:Audit,t:Translate)=>evidence(audit,t).join(' · ')
 export const stamp=(iso:string,t:Translate)=>new Date(iso).toLocaleString(t('en-US|es-MX'),{month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZone:'America/Tijuana'})
 export const mapsLink=(r:Row)=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(r.name+', '+(r.address||r.market))
 export async function check(row:Row,action:string,signal?:AbortSignal){
@@ -93,39 +101,51 @@ export function Verification({row,t,close}:{row:Business,t:Translate,close:(chan
   </div>
  </dialog>
 }
-type Report={domains?:{attempted:number,passed:number,unknown:number},at:string,attempted:number,redesign:number,unknown:number,added:number}
-export type Automation={counts?:Record<string,number>,running:boolean,error?:boolean,last?:Report,feeds?:{cityOK:boolean,mexicoOK:boolean,added:number},maps:boolean,mapsLimit:number,maxHealth:number}
-export function Scan({job,t,refresh,choose,focus}:{job?:Automation,t:Translate,refresh:()=>void,choose:(k:string)=>void,focus:string}){
- const [busy,setBusy]=useState(false)
+type Report={domains?:{attempted:number,passed:number,unknown:number},at:string,attempted:number,redesign:number,strong:number,unknown:number,scope?:{market:string,category:string}}
+export type Automation={counts?:Record<string,number>,running:boolean,error?:boolean,last?:Report,lastAudit?:Report,feeds?:{cityOK:boolean,mexicoOK:boolean,added:number},maps:boolean,mapsLimit:number}
+type ScanProps={job?:Automation,t:Translate,refresh:()=>void,choose:(k:string)=>void,focus:string,market:string,category:string}
+export function Scan({job,t,refresh,choose,focus,market,category}:ScanProps){
+ const [busy,setBusy]=useState('')
  const [error,fail]=useState('')
- async function run(){
-   setBusy(true);fail('')
+ async function run(sites:boolean){
+   setBusy(sites?'sites':'all');fail('')
+   if(sites)choose('redesign')
    try{
-    const res=await fetch('/api/discover',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'})
+    const query=sites?'?'+new URLSearchParams({mode:'outdated',market,category}):''
+    const res=await fetch('/api/discover'+query,{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'})
     if(res.status===401)window.dispatchEvent(new Event('kc-expired'))
-    if(res.status===429)fail('Try again later. You can still search and save leads.|Inténtalo más tarde. Puedes seguir buscando y guardando prospectos.')
+    else if(res.status===429)fail('Wait a minute before scanning again. Your results are still available.|Espera un minuto antes de volver a buscar. Tus resultados siguen disponibles.')
     else if(!res.ok)throw Error()
-    refresh()
+    else if((await res.json()).skipped)fail('A scan is already running. Results will refresh automatically.|Ya hay un análisis en curso. Los resultados se actualizarán automáticamente.')
    }catch{fail('Check the scan status shortly.|Revisa el estado en unos minutos.')}
-   finally{setBusy(false)}
+   finally{setBusy('');refresh()}
  }
- const running=busy||job?.running
- const f=job?.feeds,last=job?.last
+ const running=!!busy||!!job?.running
+ const f=job?.feeds,last=job?.last,audit=job?.lastAudit
  const options=[
    ['all','All prospects|Todos los prospectos'],
    ['missing','No site detected|Sin sitio detectado'],
-   ['redesign','Low-scoring sites|Sitios con puntaje bajo'],
+   ['redesign','Outdated sites|Sitios desactualizados'],
    ['directory','Needs review|Por revisar']
  ] as const
+ const scope=[audit?.scope?.market,audit?.scope?.category].filter(Boolean).join(' · ')
  return <section className="card pad scanStatus">
    <div className="between">
     <div><h2>{t('Daily discovery|Prospección diaria')}</h2>
      <small>{t('Every morning · San Diego & Tijuana|Cada mañana · San Diego y Tijuana')}{last&&' · '+t('Last scan |Último análisis ')+stamp(last.at,t)}</small></div>
-    <button className="btn mini" disabled={running||!job} onClick={run}>{running?<LoaderCircle className="spin"/>:<RefreshCw/>}{t(running?'Scanning…|Analizando…':last?'Check more leads|Revisar más prospectos':'Run discovery|Buscar prospectos')}</button>
+    <div className="row scanActions">
+     <button className="btn mini" disabled={running||!job} onClick={()=>run(false)}>{busy==='all'?<LoaderCircle className="spin"/>:<RefreshCw/>}{t(last?'Check more leads|Revisar más prospectos':'Run discovery|Buscar prospectos')}</button>
+     <button className="btn primary mini" disabled={running||!job} onClick={()=>run(true)}>{busy==='sites'?<LoaderCircle className="spin"/>:<ScanSearch/>}{t(busy==='sites'?'Checking sites…|Revisando sitios…':'Find outdated sites|Buscar sitios desactualizados')}</button>
+    </div>
    </div>
    <div className="scanStats">{options.map(([key,title])=><button key={key} aria-pressed={(focus||'all')===key} onClick={()=>choose(key==='all'?'':key)}><b>{job?.counts?.[key]?.toLocaleString(t('en-US|es-MX'))??'—'}</b>{t(title)}</button>)}</div>
-   <small>{t('Search and save directory leads right away. Daily scans check likely domains and flag sites scoring 30/100 or lower.|Busca y guarda prospectos del directorio al instante. Revisamos dominios probables y detectamos sitios con un puntaje de 30/100 o menos cada día.')}</small>
-   {last?.domains&&<small className="scanReport">{t('Last scan|Último análisis')} · {last.domains.attempted} {t('businesses checked for domains|negocios con revisión de dominios')} · {last.attempted} {t('sites audited|sitios analizados')}</small>}
+   <small>{t('Site scans use the selected market and industry. They check public homepages for dated layouts and mobile issues.|El análisis usa el mercado y el sector elegidos. Busca diseños antiguos y problemas de pantalla móvil en páginas de inicio públicas.')}</small>
+   <div role="status">
+    {running?<small className="scanReport">{t('Scan in progress. You can keep browsing.|Análisis en curso. Puedes seguir explorando.')}</small>:audit&&<small className="scanReport">
+      {t('Last site scan|Último análisis web')}{scope&&' · '+scope} · {stamp(audit.at,t)} · {audit.attempted===0?t('No more sites due for review in this selection.|No quedan sitios pendientes en esta selección.'):
+      <>{audit.attempted} {t('checked|revisados')} · <b>{audit.redesign} {t('flagged|detectados')}</b> · {audit.unknown} {t('inconclusive|sin resultado')}</>}
+    </small>}
+   </div>
    <small className="mapNote"><MapPin size={15}/>{job?.maps?t('Optional Google Maps checks per day|Consultas opcionales de Google Maps al día')+' · '+job.mapsLimit:t('Discovery works without Google Maps.|La prospección funciona sin Google Maps.')}</small>
    {(job?.error||error)&&<p className="error">{t(error||'Previous scan interrupted. Try again.|El último análisis se interrumpió. Reintenta.')}</p>}
    {f&&(!f.cityOK||!f.mexicoOK)&&<p className="error">{[!f.cityOK&&'San Diego',!f.mexicoOK&&'Tijuana'].filter(Boolean).join(', ')} · {t('Source unavailable on the last run.|Fuente no disponible en la última búsqueda.')}</p>}

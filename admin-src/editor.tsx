@@ -1,4 +1,5 @@
 "use client"
+import {evidence} from './verification'
 import {Draft} from './draft'
 import {draftFor,draftFields,generateDraft} from './outreach.mjs'
 import {serviceLabels,timelineLabels} from './portfolio'
@@ -18,7 +19,7 @@ export function Editor({edit,data,t,save,close,day,busy}:{edit:Edit,data:Data,t:
  const [error,setError]=useState('')
  const plans=data.services.filter(x=>x.kind==='plan')
  const packages=data.services.filter(x=>x.kind==='project')
- const owners=['Kevin',data.options[0].partner,'Both|Ambos']
+ const owners=['Kevin',data.options[0].partner,'Both|Ambos'].filter(Boolean)
  const activePlan=plans.find(x=>x.id===r.plan)
  const immutable=['services','goals','schedule','options'].includes(key)
  const linked=key==='people'&&!!row.id&&[...data.payments,...data.projects,...data.touches].some(p=>p.person===row.id)
@@ -99,6 +100,7 @@ export function Editor({edit,data,t,save,close,day,busy}:{edit:Edit,data:Data,t:
         <strong>{r.industry}</strong><p>{r.address}</p>
         {r.checkType==='directory'&&<small>{t('Website needs review · No site listed in the directory|Sitio por revisar · Sin sitio en el directorio')}</small>}
         {r.qualifiedAt&&<small>{r.website?t('Site health|Puntaje web')+' · '+r.siteHealth+'/100':t('No site detected|Sin sitio detectado')} · {r.qualifiedAt.slice(0,10)}</small>}
+        {r.website&&r.auditSignals&&<small>{evidence({signals:r.auditSignals.split(','),copyrightYear:Number(r.copyrightYear)},t).join(' · ')}</small>}
         {/^https?:\/\//i.test(r.website)&&<a href={r.website} target="_blank" rel="noreferrer">{r.website}</a>}
         <small>{[r.sourceRelease&&'Overture Maps',r.providers,r.sourceId].filter(Boolean).join(' · ')}</small>
       </section>}

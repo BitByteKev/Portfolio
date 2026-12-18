@@ -38,7 +38,7 @@ export default endpoint(async req=>{
     if(imports.length){
       const approved=await database.collection('directory').aggregate([
         {$match:{_id:{$in:imports.map(r=>r.directoryId)}}},...prospectStages(),
-        {$project:{website:1,checkType:1,qualifiedAt:1,'audit.score':1}}
+        {$project:{website:1,checkType:1,qualifiedAt:1,'audit.score':1,'audit.signals':1,'audit.strength':1,'audit.copyrightYear':1}}
       ]).toArray()
       const byId=new Map(approved.map(r=>[r._id,r]))
       for(const lead of imports){
@@ -49,6 +49,9 @@ export default endpoint(async req=>{
         lead.checkType=row.checkType
         lead.qualifiedAt=row.qualifiedAt
         lead.siteHealth=row.website?String(health(row.audit.score)):''
+        lead.auditSignals=row.website?row.audit.signals.join(','):''
+        lead.auditStrength=row.audit?.strength||''
+        lead.copyrightYear=String(row.audit?.copyrightYear||'')
       }
     }
   }
