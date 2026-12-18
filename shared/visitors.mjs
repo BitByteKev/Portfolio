@@ -11,3 +11,13 @@ export const publicPages={
   'cinematic/index.html':'Cinematic portfolio|Portafolio cinematográfico'
 }
 export const activeSeconds=60
+
+// Durations are rolling windows measured from the session's latest check-in.
+export const visitorMinutes=[activeSeconds/60,5,15,30,60,120,360,720,1440]
+export const historySeconds=24*60*60
+export const visitorPageSize=100
+
+// Match the equirectangular projection in scripts/visitor-map.mjs.
+export function projectPoint(lat,lng){
+  return {x:(lng+180)/360,y:(90-lat)/180}
+}

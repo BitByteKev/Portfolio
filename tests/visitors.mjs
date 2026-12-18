@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs'
 import {runInNewContext} from 'node:vm'
 import {MongoClient} from 'mongodb'
 import api from '../api/visitors.mjs'
-import {publicPages,activeSeconds} from '../shared/visitors.mjs'
+import {publicPages,activeSeconds,visitorMinutes,visitorPageSize,historySeconds,projectPoint} from '../shared/visitors.mjs'
 
 const origin='https://kcdigital.pro'
 const url=origin+'/api/visitors'
@@ -13,7 +13,7 @@ const post=(body=input,headers={})=>api.fetch(new Request(url,{
   method:'POST',headers:{origin,'content-type':'application/json','user-agent':'Browser Mobile',...headers},
   body:typeof body==='string'?body:JSON.stringify(body)
 }))
-const get=cookie=>api.fetch(new Request(url,{headers:{cookie}}))
+const get=(cookie,search='')=>api.fetch(new Request(url+search,{headers:{cookie}}))
 
 test('only allowlisted public pages receive a check-in script, never the admin or privacy pages',()=>{
   for(const page of Object.keys(publicPages)){
@@ -50,17 +50,17 @@ test('check-ins replace one anonymous session, expire automatically and are read
   process.env.MONGODB_URI='mongodb://localhost:27017'
   process.env.KC_DASHBOARD_KEY='test'
   const owner='__Host-kc='+'a'.repeat(43)
-  let valid=false,limited=false,indexed=false,reads=0
+  let valid=false,limited=false,indexed=false,reads=0,windowMinutes=1,offset=0
   const records=new Map()
   const database={collection(name){
     if(name==='throttle')return {findOneAndUpdate:async()=>({count:limited?121:2})}
     if(name==='sessions')return {findOne:async()=>valid?{revision:1}:null}
     if(name==='access')return {findOne:async()=>({_id:'owner'})}
-    assert.equal(name,'presence')
+    assert.equal(name,'visitorSessions')
     return {
       async createIndex(keys,opts){
         assert.deepEqual(keys,{seenAt:1})
-        assert.equal(opts.expireAfterSeconds,activeSeconds)
+        assert.equal(opts.expireAfterSeconds,86400)
         indexed=true
       },
       async updateOne({_id},update,options){
@@ -71,9 +71,16 @@ test('check-ins replace one anonymous session, expire automatically and are read
       aggregate(stages){
         reads++
         const cutoff=stages[0].$match.seenAt.$gt.getTime()
-        assert.ok(Math.abs(Date.now()-activeSeconds*1000-cutoff)<1000)
-        assert.equal(stages.at(-1).$facet.rows[0].$limit,100)
-        return {toArray:async()=>[{rows:[...records.values()],pages:[{_id:'contact.html',count:1}]}]}
+        assert.ok(Math.abs(Date.now()-windowMinutes*60000-cutoff)<1000)
+        const facet=stages.at(-1).$facet
+        assert.deepEqual(facet.rows,[{$skip:offset},{$limit:visitorPageSize}])
+        assert.equal(facet.places.at(-1).$limit,1000)
+        const rows=[...records.values()].filter(row=>row.seenAt>cutoff)
+        const places=rows.filter(r=>r.location?.point).map(r=>{
+          const {point,..._id}=r.location
+          return {_id,point,count:1,active:Number(Date.now()-r.seenAt<activeSeconds*1000)}
+        })
+        return {toArray:async()=>[{rows:rows.slice(offset),active:[{count:places.reduce((n,p)=>n+p.active,0)}],places,pages:rows.length?[{_id:'contact.html',count:rows.length}]:[]}]}
       }
     }
   }}
@@ -88,7 +95,7 @@ test('check-ins replace one anonymous session, expire automatically and are read
   const location={city:'San José',region:'CA',country:'US'}
   const second=await post({page:'contact.html',language:'ES'},{cookie,
     'x-vercel-ip-city':'San%20Jos%C3%A9','x-vercel-ip-country-region':'CA','x-vercel-ip-country':'US',
-    'x-vercel-ip-latitude':'37.3','x-vercel-ip-longitude':'-121.9','x-vercel-ip-postal-code':'95101',
+    'x-vercel-ip-latitude':'37.33465','x-vercel-ip-longitude':'-121.8923','x-vercel-ip-postal-code':'95101',
     'x-vercel-forwarded-for':'192.0.2.70'})
   assert.deepEqual(await second.json(),{ok:true})
   assert.equal(second.headers.get('set-cookie'),header)
@@ -97,7 +104,8 @@ test('check-ins replace one anonymous session, expire automatically and are read
   assert.equal(record.page,'contact.html')
   assert.equal(record.device,'mobile')
   assert.equal(record.language,'ES')
-  assert.deepEqual(record.location,location)
+  const point={lat:37.3,lng:-121.9}
+  assert.deepEqual(record.location,{...location,point})
   assert.notEqual(record._id,cookie.split('=')[1])
   assert.equal((await get(owner)).status,401)
   assert.equal(reads,0)
@@ -107,6 +115,44 @@ test('check-ins replace one anonymous session, expire automatically and are read
   const report=await response.json()
   assert.deepEqual(report.pages,[{page:'contact.html',count:1}])
   assert.deepEqual(report.rows,[{id:record._id.slice(0,8),page:'contact.html',device:'mobile',language:'ES',location,seenAt:record.seenAt.getTime()}])
+  assert.deepEqual(report.places,[{location,point,count:1,active:1}])
+  assert.doesNotMatch(JSON.stringify(report),/192\.0\.2\.70|95101|37\.33465|121\.8923/)
+  await t.test('live and rolling windows include each matching session once and enforce a 24 hour limit',async()=>{
+    assert.deepEqual(visitorMinutes,[1,5,15,30,60,120,360,720,1440])
+    assert.equal(historySeconds,86400)
+    for(const query of ['?minutes=0','?minutes=3','?minutes=1441','?minutes=invalid','?offset=-100','?offset=1','?offset=101.5']){
+      assert.equal((await get(owner,query)).status,400)
+    }
+    assert.equal((await get('','?minutes=1440')).status,401)
+    for(const minutes of visitorMinutes){
+      windowMinutes=minutes
+      record.seenAt=new Date(Date.now()-minutes*60000+5000)
+      const recent=await (await get(owner,'?minutes='+minutes)).json()
+      assert.equal(recent.minutes,minutes)
+      assert.equal(recent.rows.length,1)
+      assert.equal(recent.places[0].active,minutes===1?1:0)
+      assert.equal(recent.active,minutes===1?1:0)
+      record.seenAt=new Date(Date.now()-minutes*60000)
+      const stale=await (await get(owner,'?minutes='+minutes)).json()
+      assert.equal(stale.rows.length,0)
+      assert.equal(stale.places.length,0)
+    }
+    record.seenAt=new Date()
+    offset=100
+    const another=await (await get(owner,'?minutes=1440&offset=100')).json()
+    assert.equal(another.rows.length,0)
+    assert.equal(another.places[0].count,1)
+    offset=0
+    windowMinutes=1
+  })
+  await t.test('missing and invalid coordinates do not create a false point on the map',async()=>{
+    for(const [lat,lng] of [['',''],['12',''],['91','0'],['abc','2'],['54','-181'],['21','NaN']]){
+      await post(input,{cookie,'x-vercel-ip-country':'US','x-vercel-ip-latitude':lat,'x-vercel-ip-longitude':lng})
+      const data=await (await get(owner)).json()
+      assert.deepEqual(data.places,[])
+      assert.equal(data.rows[0].location.country,'US')
+    }
+  })
   await t.test('coarse location replaces the previous value and malformed headers cannot break visits',async()=>{
     for(const [headers,expected] of [
       [{'x-vercel-ip-country':'MX','x-vercel-ip-country-region':'BCN','x-vercel-ip-city':'Tijuana'},{city:'Tijuana',region:'BCN',country:'MX'}],
@@ -164,4 +210,15 @@ test('check-ins pause when hidden, resume once on return and read the selected l
   assert.deepEqual(calls[1],['/api/visitors',{page:'contact.html',language:'ES'}])
   window.dispatchEvent(new Event('pagehide'))
   assert.equal(timers.size,0)
+})
+
+test('the map uses local boundaries and the same projection as the markers',()=>{
+  for(const file of ['world','world-night']){
+    const svg=readFileSync('dist/panel/'+file+'.svg','utf8')
+    assert.ok((svg.match(/<path/g)||[]).length>200)
+    assert.doesNotMatch(svg,/<script|href=|NaN|Infinity/)
+  }
+  assert.deepEqual(projectPoint(0,0),{x:.5,y:.5})
+  assert.deepEqual(projectPoint(90,-180),{x:0,y:0})
+  assert.deepEqual(projectPoint(-90,180),{x:1,y:1})
 })

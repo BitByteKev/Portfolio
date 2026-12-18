@@ -53,3 +53,67 @@
   .visitList .visitorPlace small{display:inline;font-size:inherit}
   .visitorPlace small::before{content:" · "}
 }
+
+.visitRanges{display:flex;flex-wrap:wrap;gap:4px;align-self:flex-start;padding:4px;border-radius:12px;background:var(--panel,white);border:1px solid var(--line)}
+.visitRanges button{padding:9px 15px;border-radius:8px;color:var(--body);font-size:.85rem;font-weight:540;gap:7px}
+.visitRanges button:first-child::before,.mapKey i,.placeList i{content:"";display:inline-block;width:8px;height:8px;flex:none;border-radius:50%;background:#11b781}
+.visitRanges button:hover,.placeList button:hover{background:var(--base)}
+.visitRanges button[aria-pressed=true],.placeList button[aria-pressed=true]{color:var(--green);background:var(--mint)}
+.visitRanges button[aria-pressed=true]{font-weight:650}
+.visitList .activeVisit{color:var(--green);font-weight:600}
+.visitorPager{padding-top:20px}
+.visitorGrid.mapGrid{align-items:stretch}
+.visitorMap,.mapLocations{display:flex;flex-direction:column;overflow:hidden}
+.mapHeader,.mapLocations h2{padding:13px 20px;min-height:59px}
+.mapControls.row{gap:5px}
+.mapControls button{border:1px solid var(--line);color:var(--body);height:31px;width:32px}
+.mapControls button svg{max-width:16px}
+.worldFrame{
+  position:relative;overflow:hidden;isolation:isolate;aspect-ratio:2;user-select:none;
+  background:url('/panel/world.svg') no-repeat #eff6f8;
+  box-shadow:inset 0 0 0 1px var(--faint)
+}
+.worldFrame::before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(#53787e0e 1px,transparent 1px),linear-gradient(90deg,#53787e0e 1px,transparent 1px);background-size:8.3333% 16.6667%}
+:root[data-theme=dark] .worldFrame{background-color:#101e29;background-image:url('/panel/world-night.svg')}
+.worldFrame.zoomed{touch-action:none;cursor:grab}
+.worldFrame.zoomed:active{cursor:grabbing}
+.worldFrame:focus-visible{outline-offset:-3px}
+.worldFrame .visitorPin{position:absolute;transform:translate(-50%,-50%);height:29px;min-width:29px;padding-inline:5px;border:2px solid white;border-radius:30px;font-weight:700;font-size:.8rem;color:white;background:#7157c9;box-shadow:0 0 0 5px #7450c829,0 2px 6px #16345636}
+.worldFrame .visitorPin.online{background:#007e58;box-shadow:0 0 0 6px #00bd802e,0 2px 6px #11392d3d}
+.worldFrame .visitorPin:is(.picked,:focus-visible,:hover){z-index:2;outline:2px solid var(--ink);outline-offset:2px}
+.mapKey{padding:13px 20px;display:flex;align-items:center;gap:16px;font-size:.78rem;color:var(--body);flex-wrap:wrap}
+.mapKey span{display:inline-flex;align-items:center;gap:6px}
+.mapKey span:nth-child(2) i,.placeList i:not(.online){background:#9379ec}
+.mapKey small{font-size:.72rem;margin-left:auto}
+.mapLocations h2{display:flex;align-items:center}
+.placeList{padding:0 11px 12px;overflow:auto;flex:1 1 0;min-height:0}
+.placeList button{width:100%;padding:13px 10px;border-radius:9px;gap:10px;justify-content:flex-start;text-align:left;font-size:.85rem;line-height:1.35;color:var(--body)}
+.placeList span{overflow-wrap:anywhere}
+.placeList b{margin-left:auto;min-width:22px;text-align:right;color:var(--ink)}
+.mapQuiet{color:var(--dim);flex:1;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;padding:16px 22px 55px;text-align:center}
+.mapQuiet p{font-size:.89rem}
+@media(max-width:1100px){
+  .placeList{flex:auto;max-height:185px}
+  .mapQuiet{padding:0 20px 18px;align-items:flex-start}
+  .mapQuiet svg{display:none}
+}
+@media(max-width:900px){
+  .visitRanges{display:grid;width:100%;grid-template-columns:repeat(9,1fr)}
+  .visitRanges button{white-space:nowrap;padding:9px 6px;font-size:.8rem}
+}
+@media(max-width:650px){
+  .visitRanges{grid-template-columns:repeat(5,1fr)}
+  .visitRanges button:first-child{grid-row:span 2;align-self:stretch;flex-direction:column}
+  .mapHeader,.mapLocations h2{padding:10px 13px;min-height:50px}
+  .mapHeader h2,.mapLocations h2{font-size:1rem}
+  .mapKey{padding:12px;gap:9px;font-size:.74rem}
+  .mapKey small{font-size:.68rem}
+  .placeList button{padding:9px 6px}
+  .worldFrame .visitorPin{height:25px;min-width:25px;font-size:.75rem}
+}
+
+.visitorPin .mapName{pointer-events:none;position:absolute;bottom:34px;width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-radius:8px;background:var(--panel,white);border:1px solid var(--line);box-shadow:var(--shadow);color:var(--ink);padding:6px 8px;font-weight:570}
+.visitorPin .mapName.below{top:34px;bottom:auto}
+
+.worldFrame .visitorPin.mixed{box-shadow:0 0 0 3px #9379ec,0 0 0 6px #7450c82b}
+.placeList i.mixed{background:linear-gradient(90deg,#11b781 50%,#9379ec 50%)}

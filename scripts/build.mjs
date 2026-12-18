@@ -22,6 +22,7 @@ for(const page of Object.keys(publicPages)){
 }
 cpSync('admin-src/media','dist/panel',{recursive:true})
 await import('./bay.mjs')
+await import('./visitor-map.mjs')
 await build({
  entryPoints:['admin-src/index.tsx'],bundle:true,minify:true,jsx:'automatic',format:'esm',
  outfile:'dist/panel/app.js',target:'es2022',define:{'process.env.NODE_ENV':'"production"'},
