@@ -1,4 +1,4 @@
-// Both views and the CSV use the same draft. No contact data leaves the dashboard.
+// Local templates stay available offline and for exports before a draft is opened.
 const plain=(s='')=>s.replace(/[\u0000-\u001f|]+/g,' ').replace(/\s+/g,' ').trim().slice(0,180)
 export function languageFor(row){
   if(row.market==='Tijuana')return 'ES'
@@ -36,10 +36,46 @@ export function generateDraft(row,language=languageFor(row)){
 // the current message. Anything Kevin rewrote himself is kept.
 const retired=/That’s how I’d introduce|Así presentaría a|If a friend recommended|Si alguien me recomendara a/
 const legacy=r=>r.source!=='portfolio'&&(retired.test(r.outreachBody)||(!!r.outreachBody&&(r.outreachBody===r.brandBody||r.outreachBody===r.trustBody)))
-export const draftFor=r=>r.outreachLanguage&&r.outreachBody!=null&&r.outreachSubject!=null
-  ?legacy(r)?generateDraft(r,r.outreachLanguage):{language:r.outreachLanguage,subject:r.outreachSubject,body:r.outreachBody}
-  :generateDraft(r)
-export const draftFields=d=>({outreachLanguage:d.language,outreachSubject:d.subject,outreachBody:d.body})
+export function draftFor(r){
+  if(!r.outreachLanguage||r.outreachBody==null||r.outreachSubject==null)return generateDraft(r)
+  if(!r.outreachSource&&legacy(r))return generateDraft(r,r.outreachLanguage)
+  return {language:r.outreachLanguage,subject:r.outreachSubject,body:r.outreachBody,
+    ...(r.outreachWhatsApp||r.outreachSource==='edited'?{whatsapp:r.outreachWhatsApp}:{}),...(r.outreachSource?{source:r.outreachSource}:{}),
+    ...(r.brandDetail?{detail:r.brandDetail}:{})}
+}
+export const whatsappBody=d=>d.whatsapp??d.body.replace('\n\n'+signature,'').replace(/\s+/g,' ').trim()
+export const draftFields=d=>({outreachLanguage:d.language,outreachSubject:d.subject,outreachBody:d.body,
+  outreachWhatsApp:d.whatsapp??'',outreachSource:d.source||'',brandDetail:d.detail||''})
+export const completeDraft=d=>!!d.subject.trim()&&!!d.body.trim()&&!!whatsappBody(d).trim()
+export const untouched=(d,base)=>!d.source&&d.whatsapp==null&&d.subject===base.subject&&d.body===base.body
+
+// Allow-list the public facts needed for both messages. Contacts, private notes,
+// the original inquiry and the actual draft text stay out of model requests.
+export function draftInput(row,language,followup,detail=''){
+  const inbound=row.source==='portfolio'
+  return {language,followup,detail:detail.trim().slice(0,240),
+    business:inbound?'':plain(row.name),market:inbound?'':plain(row.market?.split('|')[0]).slice(0,60),
+    industry:inbound?'':plain(row.industry||row.category).slice(0,140),
+    hasSite:!inbound&&!!row.website,directoryId:!inbound&&row.website?(row.directoryId||row._id||''):'',
+    inquiry:inbound?(Object.hasOwn(topics,row.requestType)?row.requestType:'other'):''}
+}
+
+const contactDate=(lastDate,es)=>/^\d{4}-\d{2}-\d{2}$/.test(lastDate)?new Date(lastDate+'T12:00:00Z').toLocaleDateString(es?'es-MX':'en-US',{month:es?'long':'short',day:'numeric',timeZone:'UTC'}):''
+export function composeDraft(row,input,result,lastDate=''){
+  const {language,followup,inquiry,detail}=input
+  const es=language==='ES'
+  const first=plain(row.contact).split(' ')[0]
+  const greeting=es?'Hola'+(first?', '+first:'')+'.':'Hi '+(first||'there')+','
+  const intro=es?'Soy Kevin de KC Digital. ':'I’m Kevin from KC Digital. '
+  const when=contactDate(lastDate,es)
+  const reminder=followup&&!inquiry?(es?'Les escribo de nuevo'+(when?' por mi mensaje del '+when:'')+'. ':
+    'Just following up on my note'+(when?' from '+when:'')+'. '):''
+  const optOut=followup&&!inquiry?(es?'Si no es buen momento, avísenme y no vuelvo a escribir.':
+    'If the timing isn’t right, just let me know and I won’t follow up again.'):''
+  return {language,subject:result.subject,source:result.usedHomepage?'homepage':'ai',...(detail?{detail}:{}),
+    body:[greeting,(!followup&&!inquiry?intro:reminder)+result.email,optOut,signature].filter(Boolean).join('\n\n'),
+    whatsapp:[greeting,intro+reminder+result.whatsapp,optOut].filter(Boolean).join(' ')}
+}
 export function asLead(r,draft=draftFor(r)){
   return {id:crypto.randomUUID(),name:r.name,market:r.market,stage:'lead',language:draft.language,
     source:r.discovered?'discovery':'coast',directoryId:r._id,email:r.email||'',phone:r.phone||'',website:r.website||'',
@@ -54,7 +90,7 @@ export function followupDraft(row,language=languageFor(row),lastDate=''){
   const es=language==='ES'
   const name=plain(row.name)||(es?'su negocio':'your business')
   const first=plain(row.contact).split(' ')[0]
-  const when=/^\d{4}-\d{2}-\d{2}$/.test(lastDate)?new Date(lastDate+'T12:00:00Z').toLocaleDateString(es?'es-MX':'en-US',{month:es?'long':'short',day:'numeric',timeZone:'UTC'}):''
+  const when=contactDate(lastDate,es)
   if(row.source==='portfolio'){
     const topic=topicFor(row,es)
     const subject=es?'Seguimiento a tu consulta sobre '+topic:'Following up on your '+topic+' inquiry'
@@ -78,5 +114,5 @@ export function whatsappLink(row,draft){
   let n=(row.phone||'').replace(/\D/g,'')
   if(n.length===10)n=row.market==='Tijuana'?'52'+n:row.market==='San Diego'?'1'+n:''
   else if(!(n.length===11&&n[0]==='1')&&!(n.length===12&&n.startsWith('52'))&&!(n.length===13&&n.startsWith('521')))n=''
-  return n?'https://wa.me/'+n+'?text='+encodeURIComponent(draft.body):''
+  return n?'https://wa.me/'+n+'?text='+encodeURIComponent(whatsappBody(draft)):''
 }

@@ -10,13 +10,14 @@ const link=(s='')=>{try{const u=new URL(s);return ['https:','http:'].includes(u.
 export function Triage({item,position,done,loading,busy,t,draft,setDraft,add,skip,back,dismiss,close,notice}:Props){
  const dialog=useRef<HTMLDialogElement>(null)
  const [writing,setWriting]=useState(false)
+ const [generating,setGenerating]=useState(false)
  useEffect(()=>{const d=dialog.current!;d.showModal();return ()=>d.close()},[])
  useEffect(()=>{setWriting(false)},[item?._id])
  const site=link(item?.website)
  function keys(e:KeyboardEvent){
    if((e.target as HTMLElement).closest('input,textarea,select')||e.metaKey||e.ctrlKey||e.altKey||!item||busy||loading)return
    const k=e.key.toLowerCase()
-   if(k==='a'){e.preventDefault();add()}
+   if(k==='a'){e.preventDefault();if(!generating)add()}
    else if(k==='s'||k==='arrowright'){e.preventDefault();skip()}
    else if(k==='arrowleft'&&back){e.preventDefault();back()}
    else if(k==='x'){e.preventDefault();dismiss()}
@@ -50,7 +51,7 @@ export function Triage({item,position,done,loading,busy,t,draft,setDraft,add,ski
       <small>{unchecked?t('No website listed in the directory. Search the name before assuming it needs a first website.|El directorio no incluye sitio web. Busca el nombre antes de ofrecer un primer sitio.'):t('No website found in the last check. The business may use another domain.|No se encontró sitio en la última revisión. El negocio podría usar otro dominio.')}</small>}
      <small>{item.address||item.market}</small>
     </section>
-    {writing&&draft?<Draft row={item} draft={draft} t={t} onChange={setDraft}/>:
+    {writing&&draft?<Draft key={item._id} row={item} draft={draft} t={t} onPending={setGenerating} onChange={setDraft}/>:
      <button className="textLink draftPeek" onClick={()=>setWriting(true)}><span><MessageSquareText size={14}/>{t('Edit draft|Editar mensaje')} · {draft?.language} <kbd>D</kbd></span><small>{draft?.subject}</small></button>}
     {notice}
     <div className="actions triageActions">
@@ -58,7 +59,7 @@ export function Triage({item,position,done,loading,busy,t,draft,setDraft,add,ski
      <span className="grow"/>
      <button className="btn mini" disabled={busy} onClick={dismiss} title={t('Hide this business from future results|Ocultar este negocio en futuras búsquedas')}><Ban/>{t('Not a fit|No conviene')} <kbd>X</kbd></button>
      <button className="btn mini" onClick={skip}><SkipForward/>{t('Skip|Omitir')} <kbd>S</kbd></button>
-     <button className="btn primary" disabled={busy} onClick={add}><Plus/>{t(busy?'Adding…|Agregando…':'Add to pipeline|Agregar a ventas')} <kbd>A</kbd></button>
+     <button className="btn primary" disabled={busy||generating} onClick={add}><Plus/>{t(busy?'Adding…|Agregando…':'Add to pipeline|Agregar a ventas')} <kbd>A</kbd></button>
     </div>
     <small className="keys"><Keyboard size={14}/>{t('A add · S skip · X not a fit · O open site · D draft · ← back|A agregar · S omitir · X no conviene · O abrir sitio · D mensaje · ← atrás')}</small>
    </>}

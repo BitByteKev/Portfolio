@@ -94,11 +94,13 @@ export function assess(html,url){
   const missing=new Set(['title','description','contact'])
   let mobile=false,desktop=false,legacy=false,fixed=false,flash=false,frames=false
   let depth=0,layoutTables=0,nested=false,title=false,hidden=0,visible=''
+  let heading=false,headings='',pageTitle='',description=''
   const parser=new Parser({
     onopentag(tag,a){
       if(hiddenTags.has(tag))hidden++
       if(hidden)return
       if(tag==='title')title=true
+      if(tag==='h1'||tag==='h2')heading=true
       if(tag==='meta'){
         const content=a.content||''
         if(a.name?.trim().toLowerCase()==='viewport'){
@@ -107,6 +109,7 @@ export function assess(html,url){
           if(width?width.toLowerCase()==='device-width':/initial-scale\s*=\s*1(?:\.0*)?(?:\s*[,;]|\s*$)/i.test(content))mobile=true
         }
         if(a.name?.toLowerCase()==='description'&&content.trim())missing.delete('description')
+        if(content.trim()&&/^(?:description|og:description)$/i.test(a.name||a.property||'')&&!description)description=content.slice(0,320)
       }
       if(tag==='frameset')frames=true
       if(['marquee','font','center','blink'].includes(tag))legacy=true
@@ -122,11 +125,13 @@ export function assess(html,url){
       if(hiddenTags.has(tag)){hidden--;return}
       if(hidden)return
       if(tag==='title')title=false
+      if(tag==='h1'||tag==='h2')heading=false
       if(tag==='table')depth--
     },
     ontext(s){
       if(hidden)return
-      if(title){if(s.trim())missing.delete('title');return}
+      if(title){if(s.trim())missing.delete('title');pageTitle=(pageTitle+s).slice(0,120);return}
+      if(heading&&headings.length<220)headings+=(' '+s.trim()).slice(0,220-headings.length)
       if(visible.length<80000&&s.trim())visible+=' '+s.trim().slice(0,80000-visible.length)
     }
   })
@@ -149,11 +154,11 @@ export function assess(html,url){
   const strength=strong?'strong':!mobile?'possible':''
   const signals=[...design,...(stale?['stale']:[]),...(http?['http']:[]),...missing]
   const score=Math.min(100,signals.reduce((sum,key)=>sum+penalties[key],0))
-  return {signals,score,...(stale?{copyrightYear:year}:{}),...(strength?{strength}:{}),
+  const brand=[pageTitle,description,headings].map(s=>s.replace(/\s+/g,' ').trim()).filter(Boolean).join(' · ')
+  return {signals,score,brand,...(stale?{copyrightYear:year}:{}),...(strength?{strength}:{}),
     outcome:strength?'redesign':signals.length?'minor':'clear'}
 }
-export async function inspectWebsite(raw){
-  const signal=AbortSignal.timeout(10500)
+export async function inspectWebsite(raw,signal=AbortSignal.timeout(10500)){
   try{
     let target=domainURL(raw)
     for(let hop=0;hop<5;hop++){

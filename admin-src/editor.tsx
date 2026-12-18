@@ -1,7 +1,7 @@
 "use client"
 import {evidence} from './verification'
 import {Draft} from './draft'
-import {draftFor,draftFields,generateDraft} from './outreach.mjs'
+import {draftFor,draftFields,generateDraft,completeDraft,untouched} from './outreach.mjs'
 import {serviceLabels,timelineLabels} from './portfolio'
 import {useState} from 'react'
 import {Trash2,Check} from 'lucide-react'
@@ -16,6 +16,7 @@ export function Editor({edit,data,t,save,close,day,busy}:{edit:Edit,data:Data,t:
  const client=key==='people'&&row.stage==='won'
  const [r,update]=useState<Row>({...row})
  const [confirm,setConfirm]=useState(false)
+ const [writing,setWriting]=useState(false)
  const [error,setError]=useState('')
  const plans=data.services.filter(x=>x.kind==='plan')
  const packages=data.services.filter(x=>x.kind==='project')
@@ -35,10 +36,13 @@ export function Editor({edit,data,t,save,close,day,busy}:{edit:Edit,data:Data,t:
          a.equivalent=''
        }
      }
-     if(['market','name','contact','language'].includes(k)&&r.outreachLanguage){
+     if(['market','name','contact','language','industry'].includes(k)&&r.outreachLanguage){
        const auto=generateDraft(r,r.outreachLanguage)
-       if(auto.body===r.outreachBody&&auto.subject===r.outreachSubject){
-         Object.assign(a,draftFields(generateDraft(a,k==='language'&&['EN','ES'].includes(value)?value:k==='market'?undefined:r.outreachLanguage)))
+       // Don't keep an automatically written pitch addressed to a previous
+       // business or recipient. Hand edits stay intact.
+       if(untouched(draftFor(r),auto)||['ai','homepage','template'].includes(r.outreachSource)){
+         const next=generateDraft(a,k==='language'&&['EN','ES'].includes(value)?value:k==='market'?undefined:r.outreachLanguage)
+         Object.assign(a,draftFields({...next,detail:r.brandDetail,source:r.outreachSource==='template'?'template':''}))
        }
      }
      if(k==='market'&&['Tijuana','San Diego'].includes(value))a.language=value==='Tijuana'?'ES':'EN'
@@ -73,6 +77,7 @@ export function Editor({edit,data,t,save,close,day,busy}:{edit:Edit,data:Data,t:
  const check=(k:string,label:string)=><label className="checkLine wide"><input type="checkbox" checked={!!r[k]} onChange={e=>set(k,e.target.checked?'yes':'')}/>{t(label)}</label>
  const type=key==='people'?(client?'Client|Cliente':row.id?'Contact|Contacto':'Lead|Prospecto'):names[key]
  function commit(){
+    if(writing)return
     if(confirm){save(key,r,true);return}
     if(!r.name?.trim()&&['people','tasks','projects','payments','ideas','jobs','options','services','goals','schedule'].includes(key)){setError(t('Enter a name.|Escribe un nombre.'));return}
     if(key==='people'&&r.plan&&r.end&&r.end<r.start){setError(t('End month must be on or after the start month.|Revisa el mes final.'));return}
@@ -80,7 +85,7 @@ export function Editor({edit,data,t,save,close,day,busy}:{edit:Edit,data:Data,t:
     if(key==='hours'&&+r.amount>24){setError(t('Use 24 hours or less.|Ingresa 24 horas o menos.'));return}
     if(key==='jobs'&&+r.high<+r.low){setError(t('Check the price range.|Revisa el rango de precio.'));return}
     if(key==='jobs'&&['Scheduled|Programado','Completed|Terminado','Approved|Aprobado'].includes(r.stage)&&!r.approved){setError(t('Confirm manual review first.|Primero confirma la revisión manual.'));return}
-    if(key==='people'&&r.outreachLanguage&&(!r.outreachSubject?.trim()||!r.outreachBody?.trim())){
+    if(key==='people'&&r.outreachLanguage&&!completeDraft(draftFor(r))){
       setError(t('Complete the message or reset the draft.|Completa el mensaje o restablece el borrador.'));return
     }
     save(key,r)
@@ -104,8 +109,9 @@ export function Editor({edit,data,t,save,close,day,busy}:{edit:Edit,data:Data,t:
         {/^https?:\/\//i.test(r.website)&&<a href={r.website} target="_blank" rel="noreferrer">{r.website}</a>}
         <small>{[r.sourceRelease&&'Overture Maps',r.providers,r.sourceId].filter(Boolean).join(' · ')}</small>
       </section>}
-      {r.name?.trim()&&!['won','lost'].includes(r.stage)&&<Draft row={r} draft={draftFor(r)} t={t} inCRM onChange={d=>update({...r,...draftFields(d)})}/>}
+      {r.name?.trim()&&!['won','lost'].includes(r.stage)&&<Draft row={r} draft={draftFor(r)} t={t} inCRM onPending={setWriting} onChange={d=>update(prev=>({...prev,...draftFields(d)}))}/>}
       {title('Business name|Empresa')}
+      {!r.directoryId&&r.source!=='portfolio'&&input('industry','Industry|Sector','text',false,true)}
       {select('stage','Stage|Etapa',ids.map((id,i)=>[id,stages[i]]),true)}
       {select('market','Market|Mercado',['San Diego','Tijuana','Other|Otro'])}
       {input('contact','Contact name|Nombre de contacto')}{select('language','Language|Idioma',['EN','ES','EN + ES'])}
@@ -172,7 +178,7 @@ export function Editor({edit,data,t,save,close,day,busy}:{edit:Edit,data:Data,t:
    <div className="actions">
     {!immutable&&row.id&&!linked&&!confirm&&<button type="button" aria-label={t("Delete|Eliminar")} className="icon danger" onClick={()=>setConfirm(true)}><Trash2/></button>}
     <span style={{flex:1}}/><button type="button" className="btn" onClick={()=>confirm?setConfirm(false):close()}>{t("Cancel|Cancelar")}</button>
-    <button disabled={busy} className={'btn '+(confirm?'delete':'primary')} type="submit">{confirm?<Trash2/>:<Check/>}{t(confirm?'Delete|Eliminar':busy?'Saving…|Guardando…':'Save|Guardar')}</button>
+    <button disabled={busy||writing} className={'btn '+(confirm?'delete':'primary')} type="submit">{confirm?<Trash2/>:<Check/>}{t(confirm?'Delete|Eliminar':busy?'Saving…|Guardando…':'Save|Guardar')}</button>
    </div>
  </form>
 }

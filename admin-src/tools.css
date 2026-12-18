@@ -196,3 +196,10 @@ dialog.triage{width:640px}
 .draftPeek small{font-weight:450}
 @media(max-width:980px){.reviewGrid{grid-template-columns:1fr}.reviewList{position:static;max-height:none}.queue{max-height:240px}}
 @media(max-width:720px){.sendBar label{flex:1 1 100%}.sendActions .btn{flex:1}.sendActions .grow{display:none}.stepList{grid-template-columns:1fr}.triageActions .btn{flex:1}.triageActions .grow{display:none}.keys{display:none}}
+
+.draftLanguages button{gap:6px}
+.draftBox .aiWrite{color:#5c3ca5;background:#f4f0ff;border-color:#dfd5f8}
+.draftBox .aiWrite:hover{background:#ebe4fc}
+.draftState{display:flex;align-items:center;gap:6px}
+.draftState svg{flex:none;color:#7152c3}
+.draftBox textarea.chatBody{min-height:130px}

@@ -1,7 +1,7 @@
 import {useEffect,useMemo,useState} from 'react'
 import {Send,SkipForward,Mail,Phone,Globe2,Check,X,Pencil,Inbox,Keyboard,CalendarClock} from 'lucide-react'
 import {Draft,type Message} from './draft'
-import {draftFor,draftFields,followupDraft,languageFor} from './outreach.mjs'
+import {draftFor,draftFields,followupDraft,languageFor,completeDraft,whatsappBody} from './outreach.mjs'
 import {queue,ready,followUpDate} from './suggest.mjs'
 import {evidence} from './verification'
 import {serviceLabels} from './portfolio'
@@ -20,7 +20,8 @@ export function Review({data,day,t,busy,date,start,commit,edit}:Props){
  const lists:Record<Tab,Item[]>={ready:all.filter(ready),followup:all.filter(x=>x.kind==='followup'),all}
  const [tab,setTab]=useState<Tab>(start.tab)
  const [current,setCurrent]=useState(start.id||'')
- const [drafts,setDrafts]=useState<Record<string,Message>>({})
+ const [drafts,setDrafts]=useState<Record<string,{saved:string,draft:Message}>>({})
+ const [writing,setWriting]=useState(false)
  const [channel,setChannel]=useState<Record<string,string>>({})
  const [wait,setWait]=useState(4)
  const [drop,ask]=useState(false)
@@ -30,11 +31,13 @@ export function Review({data,day,t,busy,date,start,commit,edit}:Props){
  const shown=pinned?[pinned,...list]:list
  const index=Math.max(0,shown.findIndex(x=>x.person.id===current))
  const item=shown[index]
- const key=item?item.person.id+':'+item.kind:''
+ const key=item?item.person.id+':'+item.kind+':'+(item.last?.id||''):''
  // Anyone already contacted gets a follow-up, not the first introduction again.
  const followup=item?.kind==='followup'||!!item?.last
  const make=(x:Item,lang:string)=>x.kind==='followup'||x.last?followupDraft(x.person,lang,x.last?.date||''):draftFor(x.person)
- const draft=item?drafts[key]||make(item,languageFor(item.person)):undefined
+ // A background refresh creates new row objects. Keep edits until the saved copy changes.
+ const saved=item?JSON.stringify(draftFor(item.person)):''
+ const draft=item?(drafts[key]?.saved===saved?drafts[key].draft:make(item,item.person.outreachLanguage||languageFor(item.person))):undefined
  const via=item?channel[key]||defaultChannel(item.person):'Email'
  useEffect(()=>{ask(false)},[key])
  function go(step:number){
@@ -44,9 +47,9 @@ export function Review({data,day,t,busy,date,start,commit,edit}:Props){
  // Pick the neighbour now. The current lead may leave this list after saving.
  const following=()=>(shown[index+1]||shown[index-1])?.person.id||''
  async function sent(){
-   if(!item||!draft||busy)return
+   if(!item||!draft||busy||writing||!completeDraft(draft))return
    const p=item.person,next=followUpDate(day,wait),then=following()
-   const touch:Row={id:crypto.randomUUID(),person:p.id,date:day,channel:via,owner:'Kevin',notes:draft.subject.slice(0,300),...(next?{next}:{})}
+   const touch:Row={id:crypto.randomUUID(),person:p.id,date:day,channel:via,owner:'Kevin',notes:(via==='WhatsApp'?whatsappBody(draft):draft.subject).slice(0,300),...(next?{next}:{})}
    const person:Row={...p,...(followup?{}:draftFields(draft)),stage:p.stage==='lead'?'contact':p.stage,date:next}
    const ok=await commit({...data,touches:[touch,...data.touches],people:data.people.map(r=>r.id===p.id?person:r)},
      t('Logged · |Registrado · ')+p.name+(next?t(' · follow up | · seguimiento ')+date(next):''))
@@ -60,7 +63,7 @@ export function Review({data,day,t,busy,date,start,commit,edit}:Props){
    if(ok)setCurrent(then)
  }
  async function keep(){
-   if(!item||!draft||busy||followup)return
+   if(!item||!draft||busy||writing||followup||!completeDraft(draft))return
    const p=item.person
    await commit({...data,people:data.people.map(r=>r.id===p.id?{...p,...draftFields(draft)}:r)},t('Draft saved|Borrador guardado'))
  }
@@ -95,7 +98,7 @@ export function Review({data,day,t,busy,date,start,commit,edit}:Props){
    <div className="between reviewHead">
     <div><small>{index+1} / {shown.length}{pinned&&index===0?' · '+t('Selected|Seleccionado'):''}</small><h2>{item.person.name}</h2>
      <small>{[item.person.industry,item.person.market,item.person.contact].filter(Boolean).join(' · ')}</small></div>
-    <div className="row">{tag(item)}<button className="icon" aria-label={t('Edit lead|Editar prospecto')} title={t('Edit lead|Editar prospecto')} onClick={()=>edit(item.person)}><Pencil size={16}/></button></div>
+    <div className="row">{tag(item)}<button className="icon" aria-label={t('Edit lead|Editar prospecto')} title={t('Edit lead|Editar prospecto')} onClick={()=>edit(followup?item.person:{...item.person,...draftFields(draft)})}><Pencil size={16}/></button></div>
    </div>
    <div className="reach">
     {item.person.email&&<a href={'mailto:'+encodeURIComponent(item.person.email).replace('%40','@')}><Mail size={14}/>{item.person.email}</a>}
@@ -111,7 +114,8 @@ export function Review({data,day,t,busy,date,start,commit,edit}:Props){
       <small>{item.person.website?t('Website listed. Open it to confirm before sending.|Tiene sitio. Ábrelo para confirmarlo antes de enviar.'):item.person.checkType==='directory'?t('Website not reviewed yet. Search the business name before sending.|Sitio sin revisar. Busca el nombre del negocio antes de enviar.'):item.person.checkType?t('No website found in the last check.|No se encontró sitio en la última revisión.'):t('Added manually.|Agregado manualmente.')}</small>)}
     {item.person.notes&&<small className="notes">{t(item.person.notes)}</small>}
    </section>
-   <Draft row={item.person} draft={draft} t={t} inCRM onChange={d=>setDrafts({...drafts,[key]:d})}
+   <Draft row={item.person} draft={draft} t={t} inCRM onChange={d=>setDrafts(prev=>({...prev,[key]:{saved,draft:d}}))}
+     channel={via} onPending={setWriting} lastDate={item.last?.date}
      title={followup?'Follow-up draft|Mensaje de seguimiento':undefined}
      generate={followup?(lang:string)=>make(item,lang):undefined}
      note={'Nothing is sent from the panel. Send it yourself, then mark it sent.|El panel no envía nada. Envíalo tú y luego márcalo como enviado.'}
@@ -122,10 +126,10 @@ export function Review({data,day,t,busy,date,start,commit,edit}:Props){
    </div>
    <div className="sendActions">
     <button className={'btn mini'+(drop?' delete':'')} disabled={busy} onClick={lost} onBlur={()=>ask(false)}><X/>{t(drop?'Close this lead?|¿Cerrar prospecto?':'Not a fit|No conviene')}</button>
-    {!followup&&<button className="btn mini" disabled={busy||!draft.subject.trim()||!draft.body.trim()} onClick={keep}>{t('Save draft|Guardar borrador')}</button>}
+    {!followup&&<button className="btn mini" disabled={busy||writing||!completeDraft(draft)} onClick={keep}>{t('Save drafts|Guardar borradores')}</button>}
     <span className="grow"/>
     <button className="btn" disabled={index>=shown.length-1} onClick={()=>go(1)}><SkipForward/>{t('Skip|Omitir')}</button>
-    <button className="btn primary" disabled={busy||!draft.body.trim()} onClick={sent}><Send/>{t(busy?'Saving…|Guardando…':'Mark sent|Marcar enviado')}</button>
+    <button className="btn primary" disabled={busy||writing||!completeDraft(draft)} onClick={sent}><Send/>{t(busy?'Saving…|Guardando…':'Mark sent|Marcar enviado')}</button>
    </div>
   </section>:<section className="card pad reviewItem"><div className="empty"><Check/>{t('You’re all caught up here.|Todo al día por aquí.')}</div></section>}
  </div>

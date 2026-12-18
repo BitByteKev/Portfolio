@@ -1,6 +1,6 @@
 import {useEffect,useState,useMemo} from 'react'
 import {Draft,type Message} from './draft'
-import {asLead,draftFor,draftFields} from './outreach.mjs'
+import {asLead,draftFor,draftFields,completeDraft,whatsappBody} from './outreach.mjs'
 import {MessageSquareText,Search,MapPin,Check,Plus,Mail,Phone,Globe2,LoaderCircle,Download,Ban,Zap,Undo2} from 'lucide-react'
 import {Triage} from './triage'
 import {Verification,Scan,evidence,label,stamp,check,mapsLink,outcome,type Automation,type Business} from './verification'
@@ -37,6 +37,7 @@ export function Discovery({people,t,add,busy,edit,preset=''}:{people:Row[],t:(s:
  const [chosen,pick]=useState<Business[]>([])
  const [review,setReview]=useState<Business>()
  const [drafts,updateDrafts]=useState<Record<string,Message>>({})
+ const [writing,setWriting]=useState(false)
  const [auditing,inspect]=useState('')
  const [auditError,error]=useState('')
  const [checkNotice,notify]=useState('')
@@ -121,7 +122,7 @@ export function Discovery({people,t,add,busy,edit,preset=''}:{people:Row[],t:(s:
      if(match(r)||keys.some(k=>ids.has(k)))continue
      keys.forEach(k=>ids.add(k))
      const draft=message(r)
-     if(!draft.subject.trim()||!draft.body.trim()){
+     if(!completeDraft(draft)){
        expand(r._id);error(t('Complete or reset the draft for |Completa o restablece el borrador de ')+r.name);return
      }
      batch.push(asLead(r,draft))
@@ -131,9 +132,10 @@ export function Discovery({people,t,add,busy,edit,preset=''}:{people:Row[],t:(s:
  function csv(){
   const safe=(v:string)=>'"'+(/^\s*[=+@\-\t\r]/.test(v)?"'":'')+v.replaceAll('"','""')+'"'
   const rows=selected.length?selected:visible
-  const cols=['name','market','category','phone','email','website','address','sourceId','sourceRelease','providers','checkType','qualifiedAt','siteHealth','auditStrength','signals','outreachLanguage','outreachSubject','outreachBody']
+  const cols=['name','market','category','phone','email','website','address','sourceId','sourceRelease','providers','checkType','qualifiedAt','siteHealth','auditStrength','signals','outreachLanguage','outreachSubject','outreachBody','outreachWhatsApp']
   const text=[cols.join(','),...rows.map(item=>{
-    const row:Row={...item,auditStrength:item.audit?.strength||'',signals:item.audit?label(item.audit,t):'',...draftFields(message(item))}
+    const draft=message(item)
+    const row:Row={...item,auditStrength:item.audit?.strength||'',signals:item.audit?label(item.audit,t):'',...draftFields(draft),outreachWhatsApp:whatsappBody(draft)}
     return cols.map(k=>safe(String(row[k]||''))).join(',')
   })].join('\r\n')
   const a=document.createElement('a')
@@ -161,7 +163,7 @@ export function Discovery({people,t,add,busy,edit,preset=''}:{people:Row[],t:(s:
  return <>
  {triage&&<Triage t={t} busy={busy} loading={loading||(!queue.length&&!!pending)} done={atEnd&&!shifted&&page+1>=pages}
    item={queue[0]} position={(loading?'…':queue.length+t(' left on this page| pendientes en esta página'))+(pages>1?' · '+t('Page |Página ')+(page+1)+' / '+format(pages):'')}
-   draft={queue[0]&&message(queue[0])} setDraft={d=>queue[0]&&updateDrafts({...drafts,[queue[0]._id]:d})}
+   draft={queue[0]&&message(queue[0])} setDraft={d=>queue[0]&&updateDrafts(prev=>({...prev,[queue[0]._id]:d}))}
    add={()=>{const r=queue[0];if(r){setUndo(undefined);request([r])}}}
    skip={()=>{const r=queue[0];if(r){setSkipped([...skipped,r._id]);setUndo(undefined)}}}
    back={last&&visible.some(r=>r._id===last)?()=>setSkipped(skipped.slice(0,-1)):undefined}
@@ -196,9 +198,9 @@ export function Discovery({people,t,add,busy,edit,preset=''}:{people:Row[],t:(s:
  <section className="card pad prospectList">
    <div className="between"><h2>{loading?t('Searching…|Buscando…'):format(results?.total||0)+t(' listings| registros')}</h2>
     <div className="row">
-     <button className="btn mini" disabled={loading||failed||!queue.length} onClick={()=>{setTriage(true);setSkipped([]);error('');notify('')}}><Zap/>{t('Review one by one|Revisar uno por uno')}</button>
-     <button className="btn mini" onClick={csv} disabled={!selected.length&&(loading||failed||!visible.length)}><Download/> CSV</button>
-     <button className="btn primary mini" disabled={busy||!!auditing||!selected.length} onClick={()=>request(selected)}><Plus/>{t('Add selected|Agregar selección')} ({selected.length})</button>
+     <button className="btn mini" disabled={loading||failed||!queue.length} onClick={()=>{expand('');setTriage(true);setSkipped([]);error('');notify('')}}><Zap/>{t('Review one by one|Revisar uno por uno')}</button>
+     <button className="btn mini" onClick={csv} disabled={writing||!selected.length&&(loading||failed||!visible.length)}><Download/> CSV</button>
+     <button className="btn primary mini" disabled={busy||writing||!!auditing||!selected.length} onClick={()=>request(selected)}><Plus/>{t('Add selected|Agregar selección')} ({selected.length})</button>
     </div>
    </div>
    <div className="row pickLine"><button className="textLink" disabled={loading||failed||!visible.length} onClick={()=>pick([...selected,...visible.filter(r=>!match(r)&&!selected.some(p=>p._id===r._id))])}>{t('Select page|Seleccionar página')}</button>
@@ -228,7 +230,7 @@ export function Discovery({people,t,add,busy,edit,preset=''}:{people:Row[],t:(s:
         <div>{site?<a className="tag blue" href={site} target="_blank" rel="noreferrer">{t('Website|Sitio web')}</a>:unchecked?
          <button className="textLink verify" title={t('Check likely domains|Revisar dominios probables')} disabled={!!auditing} onClick={()=>scan(r)}>{auditing===r._id?<LoaderCircle className="spin" size={14}/>:<Globe2 size={14}/>} {t('Check|Revisar')}</button>
          :maps?<button className="textLink verify" title={t("Check website on Google Maps|Verificar sitio en Google Maps")} onClick={()=>setReview(r)}><MapPin size={14}/> Maps</button>:<a className="textLink" href={search} target="_blank" rel="noreferrer">{t('Search|Buscar')}</a>}</div>
-        {existing?<button className="textLink" onClick={()=>edit(existing)}><Check size={14}/>{t('In CRM|Guardado')}</button>:<button className="btn mini" disabled={busy||auditing===r._id} onClick={()=>request([r])}><Plus/>{t('Lead|Agregar')}</button>}
+        {existing?<button className="textLink" onClick={()=>edit(existing)}><Check size={14}/>{t('In CRM|Guardado')}</button>:<button className="btn mini" disabled={busy||isOpen&&writing||auditing===r._id} onClick={()=>request([r])}><Plus/>{t('Lead|Agregar')}</button>}
        </div>
        {isOpen&&<div className="listingDetail"><strong>{r.address||r.market}</strong>
         {unchecked&&<small>{t('No website listed in the directory. Check the business name and address before assuming it needs a first website.|El directorio no incluye sitio web. Confirma el nombre y la dirección antes de ofrecer un primer sitio.')}</small>}
@@ -253,7 +255,7 @@ export function Discovery({people,t,add,busy,edit,preset=''}:{people:Row[],t:(s:
           <a target="_blank" rel="noreferrer" href={mapsLink(r)}>{t('Open Google Maps|Abrir Google Maps')}</a>
           {!existing&&<button className="textLink notFit" onClick={()=>dismiss(r)}><Ban size={14}/>{t('Not a fit|No conviene')}</button>}
         </div>
-        {!existing&&<Draft row={r} draft={draft} t={t} onChange={d=>updateDrafts({...drafts,[r._id]:d})}/>}
+        {!existing&&<Draft row={r} draft={draft} t={t} onPending={setWriting} onChange={d=>updateDrafts(prev=>({...prev,[r._id]:d}))}/>}
        </div>}
      </article>
    })}
