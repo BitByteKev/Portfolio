@@ -3,6 +3,7 @@ import {Send,SkipForward,Mail,Phone,Globe2,Check,X,Pencil,Inbox,Keyboard,Calenda
 import {Draft,type Message} from './draft'
 import {draftFor,draftFields,followupDraft,languageFor,completeDraft,whatsappBody} from './outreach.mjs'
 import {queue,ready,followUpDate} from './suggest.mjs'
+import {channelLabel,outcome,outreachChannels} from './conversions.mjs'
 import {evidence} from './verification'
 import {serviceLabels} from './portfolio'
 import {type Data,type Row} from './plan'
@@ -11,7 +12,6 @@ type Item={person:Row,kind:string,last?:Row}
 export type Tab='ready'|'followup'|'all'
 type Props={data:Data,day:string,t:(s:string)=>string,busy:boolean,date:(d:string,p?:string)=>string,
   start:{tab:Tab,id?:string},commit:(next:Data,message:string)=>Promise<boolean>,edit:(r:Row)=>void}
-const channels=[['Email','Email'],['WhatsApp','WhatsApp'],['Phone','Phone|Llamada'],['Social','Social|Redes'],['In person','In person|En persona']]
 const waits=[2,3,4,7,14,0]
 const defaultChannel=(p:Row)=>p.email?'Email':p.phone?(p.market==='Tijuana'?'WhatsApp':'Phone'):'Social'
 const safeUrl=(s='')=>/^https?:\/\//i.test(s)?s:''
@@ -49,7 +49,7 @@ export function Review({data,day,t,busy,date,start,commit,edit}:Props){
  async function sent(){
    if(!item||!draft||busy||writing||!completeDraft(draft))return
    const p=item.person,next=followUpDate(day,wait),then=following()
-   const touch:Row={id:crypto.randomUUID(),person:p.id,date:day,channel:via,owner:'Kevin',notes:(via==='WhatsApp'?whatsappBody(draft):draft.subject).slice(0,300),...(next?{next}:{})}
+   const touch:Row={id:crypto.randomUUID(),person:p.id,date:day,contactType:item.kind==='new'?'first':'followup',channel:via,owner:'Kevin',notes:(via==='WhatsApp'?whatsappBody(draft):draft.subject).slice(0,300),...(next?{next}:{})}
    const person:Row={...p,...(followup?{}:draftFields(draft)),stage:p.stage==='lead'?'contact':p.stage,date:next}
    const ok=await commit({...data,touches:[touch,...data.touches],people:data.people.map(r=>r.id===p.id?person:r)},
      t('Logged · |Registrado · ')+p.name+(next?t(' · follow up | · seguimiento ')+date(next):''))
@@ -59,7 +59,7 @@ export function Review({data,day,t,busy,date,start,commit,edit}:Props){
    if(!item||busy)return
    if(!drop){ask(true);return}
    const p=item.person,then=following()
-   const ok=await commit({...data,people:data.people.map(r=>r.id===p.id?{...p,stage:'lost',date:''}:r)},t('Closed · |Cerrado · ')+p.name)
+   const ok=await commit({...data,people:data.people.map(r=>r.id===p.id?{...p,stage:'lost',closedOutcome:outcome(p),date:''}:r)},t('Closed · |Cerrado · ')+p.name)
    if(ok)setCurrent(then)
  }
  async function keep(){
@@ -109,7 +109,7 @@ export function Review({data,day,t,busy,date,start,commit,edit}:Props){
    <section className="why">
     <strong>{t(item.kind==='reply'?'Their request|Su solicitud':followup?'Last contact|Último contacto':'Why they’re on your list|Por qué está en tu lista')}</strong>
     {item.kind==='reply'&&<><small>{t(serviceLabels[item.person.requestType]||'')}{item.person.received&&' · '+new Date(item.person.received).toLocaleDateString(t('en-US|es-MX'),{timeZone:'America/Tijuana',month:'short',day:'numeric'})}</small>{item.person.inquiry&&<p dir="auto">{item.person.inquiry}</p>}</>}
-    {followup&&<small>{item.last?[date(item.last.date,'MMM d, yyyy'),t(item.last.channel),item.last.notes].filter(Boolean).join(' · '):t('No contact logged yet.|Aún no hay contactos registrados.')}{item.person.date&&' · '+t('Follow-up due |Seguimiento para el ')+date(item.person.date)}</small>}
+    {followup&&<small>{item.last?[date(item.last.date,'MMM d, yyyy'),t(channelLabel(item.last.channel)),item.last.notes].filter(Boolean).join(' · '):t('No contact logged yet.|Aún no hay contactos registrados.')}{item.person.date&&' · '+t('Follow-up due |Seguimiento para el ')+date(item.person.date)}</small>}
     {item.kind!=='reply'&&!followup&&(item.person.auditSignals?<><ul>{evidence({signals:item.person.auditSignals.split(','),copyrightYear:Number(item.person.copyrightYear)},t).map(s=><li key={s}>{s}</li>)}</ul><small>{t('Check the site on your phone before sending. The message itself doesn’t mention these findings.|Revisa el sitio en tu teléfono antes de enviar. El mensaje no menciona estos hallazgos.')}</small></>:
       <small>{item.person.website?t('Website listed. Open it to confirm before sending.|Tiene sitio. Ábrelo para confirmarlo antes de enviar.'):item.person.checkType==='directory'?t('Website not reviewed yet. Search the business name before sending.|Sitio sin revisar. Busca el nombre del negocio antes de enviar.'):item.person.checkType?t('No website found in the last check.|No se encontró sitio en la última revisión.'):t('Added manually.|Agregado manualmente.')}</small>)}
     {item.person.notes&&<small className="notes">{t(item.person.notes)}</small>}
@@ -121,7 +121,7 @@ export function Review({data,day,t,busy,date,start,commit,edit}:Props){
      note={'Nothing is sent from the panel. Send it yourself, then mark it sent.|El panel no envía nada. Envíalo tú y luego márcalo como enviado.'}
      onContact={c=>setChannel({...channel,[key]:c})}/>
    <div className="sendBar">
-    <label>{t('Sent by|Enviado por')}<select value={via} onChange={e=>setChannel({...channel,[key]:e.target.value})}>{channels.map(([v,l])=><option key={v} value={v}>{t(l)}</option>)}</select></label>
+    <label>{t('Sent by|Enviado por')}<select value={via} onChange={e=>setChannel({...channel,[key]:e.target.value})}>{outreachChannels.map(([v,l])=><option key={v} value={v}>{t(l)}</option>)}</select></label>
     <label><span><CalendarClock size={14}/>{t('Follow up|Seguimiento')}</span><select value={wait} onChange={e=>setWait(+e.target.value)}>{waits.map(n=><option key={n} value={n}>{n?t('In |En ')+n+t(' days · | días · ')+date(followUpDate(day,n)):t('No follow-up|Sin seguimiento')}</option>)}</select></label>
    </div>
    <div className="sendActions">

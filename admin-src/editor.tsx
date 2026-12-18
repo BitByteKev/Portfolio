@@ -1,4 +1,5 @@
 "use client"
+import {contactType,dailyTarget,firstLogs,outcome,outreachChannels} from './conversions.mjs'
 import {evidence} from './verification'
 import {Draft} from './draft'
 import {ContentWriter} from './content'
@@ -15,7 +16,18 @@ export const names:Record<Key,string>={
 export function Editor({edit,data,t,save,close,day,busy}:{edit:Edit,data:Data,t:(s:string)=>string,save:(key:Key,row:Row,remove?:boolean)=>void,close:()=>void,day:string,busy:boolean}){
  const {key,row}=edit
  const client=key==='people'&&row.stage==='won'
- const [r,update]=useState<Row>(key==='ideas'&&!row.language?{...row,language:'EN + ES'}:{...row})
+ const [r,update]=useState<Row>(()=>{
+   if(key==='options')return {dailyChannel:'all',...row,daily:String(dailyTarget(row.daily))}
+   if(key==='people'&&row.stage==='lost')return {...row,closedOutcome:outcome(row)}
+   if(key==='touches'&&row.person){
+     const activity={...row,channel:row.channel?.split('|')[0]}
+     if(row.contactType)return activity
+     if(!row.id)return {...activity,contactType:contactType(data,row)}
+     const first=firstLogs(data.touches,day).get(row.person)
+     return {...activity,contactType:first?.id===row.id?'first':'followup'}
+   }
+   return key==='ideas'&&!row.language?{...row,language:'EN + ES'}:{...row}
+ })
  const [confirm,setConfirm]=useState(false)
  const [writing,setWriting]=useState(false)
  const [error,setError]=useState('')
@@ -27,7 +39,12 @@ export function Editor({edit,data,t,save,close,day,busy}:{edit:Edit,data:Data,t:
  const linked=key==='people'&&!!row.id&&[...data.payments,...data.projects,...data.touches].some(p=>p.person===row.id)
  function set(k:string,value:string){
    const a={...r,[k]:value}
+   if(key==='touches'&&(k==='person'||!r.id&&k==='date'))a.contactType=contactType(data,a)
    if(key==='people'){
+     if(k==='stage'){
+       if(value==='lost')a.closedOutcome=outcome(row)
+       else delete a.closedOutcome
+     }
      if(k==='plan'||k==='currency'){
        const chosen=plans.find(p=>p.id===a.plan)
        if(chosen){
@@ -62,7 +79,7 @@ export function Editor({edit,data,t,save,close,day,busy}:{edit:Edit,data:Data,t:
  }
  function input(k:string,label:string,type='text',required=false,full=false,min=0){
    const v=r[k]||''
-   return <label className={full?'wide':''}>{t(label)}{required?' *':''}<input type={type} autoComplete="off" required={required} value={type==='text'?t(v):v} onChange={e=>set(k,e.target.value)} min={type==='number'?min:undefined} step={type==='number'?'0.01':undefined} max={type==='date'&&(['touches','hours'].includes(key)||k==='date'&&key==='payments'&&r.status==='paid')?day:undefined} maxLength={150}/></label>
+   return <label className={full?'wide':''}>{t(label)}{required?' *':''}<input type={type} autoComplete="off" required={required} value={type==='text'?t(v):v} onChange={e=>set(k,e.target.value)} min={type==='number'?min:undefined} step={type==='number'?k==='daily'?'1':'0.01':undefined} max={type==='date'&&(['touches','hours'].includes(key)||k==='date'&&key==='payments'&&r.status==='paid')?day:undefined} maxLength={150}/></label>
  }
  function select(k:string,label:string,list:(string|string[])[],required=false,full=false){
   return <label className={full?'wide':''}>{t(label)}{required?' *':''}<select required={required} value={r[k]||''} onChange={e=>set(k,e.target.value)}>
@@ -113,6 +130,7 @@ export function Editor({edit,data,t,save,close,day,busy}:{edit:Edit,data:Data,t:
       {title('Business name|Empresa')}
       {!r.directoryId&&r.source!=='portfolio'&&input('industry','Industry|Sector','text',false,true)}
       {select('stage','Stage|Etapa',ids.map((id,i)=>[id,stages[i]]),true)}
+      {r.stage==='lost'&&select('closedOutcome','Before closing|Antes del cierre',[['none','No interest recorded|Sin interés registrado'],['qualified','Qualified|Calificado'],['won','Client|Cliente']],true)}
       {select('market','Market|Mercado',['San Diego','Tijuana','Other|Otro'])}
       {input('contact','Contact name|Nombre de contacto')}{select('language','Language|Idioma',['EN','ES','EN + ES'])}
       {input('email','Email|Correo','email')}{input('phone','Phone or WhatsApp|Teléfono o WhatsApp','tel')}
@@ -140,7 +158,8 @@ export function Editor({edit,data,t,save,close,day,busy}:{edit:Edit,data:Data,t:
      {select('group','List|Lista',[['launch','First 30 days|Primeros 30 días'],['regular','Ongoing|En curso']],true)}{check('done','Completed|Completada')}
    </>}
    {key==='touches'&&<>
-    {who(true)}{date('Contact date|Fecha de contacto',true)}{select('channel','Channel|Canal',['Email','Phone|Llamada','WhatsApp','Social|Redes','In person|En persona'],true)}
+    {who(true)}{date('Contact date|Fecha de contacto',true)}{select('channel','Channel|Canal',outreachChannels,true)}
+    {r.person&&data.people.find(p=>p.id===r.person)?.source!=='portfolio'&&select('contactType','Contact type|Tipo de contacto',[['first','First outreach|Primer contacto'],['followup','Follow-up or client work|Seguimiento o servicio al cliente']],true,true)}
     {owner}{input('next','Next follow-up|Próximo seguimiento','date')}
     <small className="wide">{t('Logs a completed conversation or message. No messages will be sent.|Registra una conversación o un mensaje previo. No se enviarán mensajes.')}</small>
    </>}
@@ -170,6 +189,9 @@ export function Editor({edit,data,t,save,close,day,busy}:{edit:Edit,data:Data,t:
    {key==='schedule'&&<>{title('Activity|Actividad')}{input('amount','Planned hours|Horas previstas','number',true,true)}</>}
    {key==='options'&&<>{input('name','Your first name|Tu nombre','text',true)}{input('partner','Partner name|Nombre de tu pareja','text',true)}
      {input('goal','Monthly goal · USD|Meta mensual · USD','number',true,true,1)}
+     {input('daily','New contacts per day|Contactos nuevos por día','number',true,false,1)}
+     {select('dailyChannel','Daily goal channel|Canal de la meta diaria',[['all','All channels|Todos los canales'],['Email','Email only|Solo email']],true)}
+     <small className="wide">{t('The daily goal counts first outreach only and resets at midnight in Tijuana. The weekly goal includes follow-ups.|La meta diaria cuenta solo primeros contactos y se reinicia a la medianoche en Tijuana. La meta semanal incluye seguimientos.')}</small>
      {input('weekly','Contacts per week|Contactos por semana','number',true,false,1)}{input('prospects','Prospect goal|Meta de prospectos','number',true,false,1)}
      <small className="wide">{t('Assignments are for planning. Only you have access to this dashboard.|Las asignaciones son para planear. Solo tú tienes acceso a este panel.')}</small>
    </>}

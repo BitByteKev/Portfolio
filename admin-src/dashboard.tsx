@@ -3,6 +3,8 @@ import {useState,useEffect,useMemo,useRef,type ReactNode} from 'react'
 import {format,parseISO,addDays,startOfWeek} from 'date-fns'
 import {es as spanish,enUS} from 'date-fns/locale'
 import {Income} from './income'
+import {channelLabel} from './conversions.mjs'
+import {Performance} from './performance'
 import {Visitors} from './visitors'
 import {ThemeChoices,ThemeToggle} from './theme'
 import {Brainstorm} from './content'
@@ -232,7 +234,7 @@ export default function Dashboard({start,day,hour,revision,capacity,signOut,chan
    <b>{date(weekDay(i),mini?'EEE':'EEEE')}</b><span>{t(r.name)}</span><strong>{+r.amount?r.amount+'h':'—'}</strong>
  </button>)}</div>
  const header=(desc:string,buttons?:ReactNode)=><div className="heading"><div><h1>{t(titles[page]||selected[1])}</h1><p>{t(desc)}</p></div><div className="row">{buttons}</div></div>
- const matches=(r:Row,q=filter)=>[t(r.name),company(r.person),t(r.notes),r.brief,r.platform,r.scriptEN,r.scriptES,r.captionEN,r.captionES,r.contact,r.industry,r.address,r.website,r.inquiry,t(serviceLabels[r.requestType]),r.email,r.market,r.phone,t(r.channel),t(r.category),t(r.owner),t(r.stage),r.date].filter(Boolean).join(' ').toLowerCase().includes(q.trim().toLowerCase())
+ const matches=(r:Row,q=filter)=>[t(r.name),company(r.person),t(r.notes),r.brief,r.platform,r.scriptEN,r.scriptES,r.captionEN,r.captionES,r.contact,r.industry,r.address,r.website,r.inquiry,t(serviceLabels[r.requestType]),r.email,r.market,r.phone,t(channelLabel(r.channel)),t(r.category),t(r.owner),t(r.stage),r.date].filter(Boolean).join(' ').toLowerCase().includes(q.trim().toLowerCase())
  const tabs=(options:string[][],searchable=true)=><div className="toolbar"><div className="tabs">{options.map(([id,label])=><button key={id} onClick={()=>setTab(id)} className={tab===id?'selected':''}>{t(label)}</button>)}</div>
  {searchable&&<label className="filter"><Search/><input placeholder={t('Filter records…|Filtrar registros…')} value={filter} onChange={e=>setFilter(e.target.value)}/></label>}</div>
  const empty=(message='No matching records.|No hay registros.')=><div className="empty"><ClipboardList/>{t(message)}</div>
@@ -250,6 +252,8 @@ export default function Dashboard({start,day,hour,revision,capacity,signOut,chan
   </div>
  }
  const steps=<NextSteps data={data} day={day} weekStart={weekDay(0)} weekEnd={weekDay(6)} t={t} act={act}/>
+ const performance=(mode:'overview'|'leads'|'outreach')=><Performance key={mode} mode={mode} data={data} t={t} day={day}
+   report={()=>go('leads')} settings={()=>show('options',prefs)} edit={p=>show('people',p)}/>
  const overview=<>
    <section className="hero">
      <div className="todayDate">{date(day,es?"EEEE d 'de' MMMM, yyyy":"EEEE, MMMM d, yyyy")}</div>
@@ -257,6 +261,7 @@ export default function Dashboard({start,day,hour,revision,capacity,signOut,chan
      <div className="row"><button className="btn primary" onClick={()=>open('quick')}><Plus/>{t('Quick add|Agregar')}</button>{monthButton}</div>
    </section>
    {stats()}
+   {performance('overview')}
    {steps}
    <div className="two"><Chart es={es} data={data} period={period} select={setMonth}/>{firstTasks}</div>
    <div className="two"><section className="card pad">
@@ -292,6 +297,7 @@ export default function Dashboard({start,day,hour,revision,capacity,signOut,chan
    </>
    case 'outreach':return <>
     {header('Work through drafts and follow-ups one at a time. Send each message yourself, then mark it sent to log the contact and schedule the next follow-up.|Revisa borradores y seguimientos uno por uno. Envía cada mensaje tú mismo y márcalo como enviado para registrar el contacto y programar el siguiente seguimiento.',<button className="btn" onClick={()=>go('prospects','best')}><UserRoundSearch/>{t('Find prospects|Buscar prospectos')}</button>)}
+    {performance('outreach')}
     <Review data={data} day={day} t={t} busy={busy} date={date} start={reviewStart} commit={write} edit={r=>show('people',r)}/>
    </>
    case 'income':return <>
@@ -310,6 +316,7 @@ export default function Dashboard({start,day,hour,revision,capacity,signOut,chan
    case 'leads':return <>
     {header('Track outreach in San Diego and Tijuana.|Registra tus contactos en San Diego y Tijuana.',<><button className="btn" onClick={()=>openReview('ready')}><Send/>{t('Outreach queue|Mensajes por enviar')}{waiting>0&&' ('+waiting+')'}</button><button className="btn" onClick={()=>show('touches')}><ClipboardList/>{t("Log contact|Registrar contacto")}</button>{add('people',{},'Add lead|Agregar prospecto')}</>)}
     <button className="textLink calcLink" onClick={()=>go('prospects')}><UserRoundSearch/>{t('Find local prospects|Buscar prospectos locales')}</button>
+    {performance('leads')}
     <div className="three">
     {miniStat('Open leads|Prospectos abiertos',leads.length+' / '+prefs.prospects,'Prospecting goal|Meta de prospección')}
     {miniStat('Contacted this week|Contactados esta semana',touched+' / '+prefs.weekly,date(weekDay(0))+' – '+date(weekDay(6)))}
@@ -318,7 +325,7 @@ export default function Dashboard({start,day,hour,revision,capacity,signOut,chan
     {steps}
     <section className="card pad">
     {tabs([['all','Open|Abiertos'],['coast','Lead generation|Prospección'],['website',t('Website|Sitio web')+' ('+website.length+')'],['due','Due|Pendientes'],['contact','Contacted|Contactados'],['qualified','Qualified|Calificados'],['proposal','Proposals|Propuestas'],['lost','Closed|Cerrados'],['history','Activity|Actividad']])}
-    {tab==='history'?records('touches',data.touches.filter(r=>matches(r)).sort(sortByDate),r=>join(r.channel,r.owner,r.notes),r=>date(r.date,'MMM d, yyyy')):personTable((tab==='coast'?data.people.filter(p=>p.source==='coast'||p.source==='discovery'):tab==='website'?website:tab==='due'?followups:tab==='all'?leads:data.people.filter(r=>r.stage===tab)).filter(r=>matches(r)))}
+    {tab==='history'?records('touches',data.touches.filter(r=>matches(r)).sort(sortByDate),r=>join(channelLabel(r.channel),r.owner,r.notes),r=>date(r.date,'MMM d, yyyy')):personTable((tab==='coast'?data.people.filter(p=>p.source==='coast'||p.source==='discovery'):tab==='website'?website:tab==='due'?followups:tab==='all'?leads:data.people.filter(r=>r.stage===tab)).filter(r=>matches(r)))}
     </section>
    </>
    case 'payments':{

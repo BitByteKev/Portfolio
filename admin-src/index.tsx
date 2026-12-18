@@ -15,6 +15,26 @@ async function sessionRequest(fields:Record<string,string>){
 function Access(){
  const [state,setState]=useState<'wait'|'login'|'activate'|'change'|'offline'|'ready'>('wait')
  const [data,setData]=useState<any>()
+ const [now,setNow]=useState(()=>new Date())
+ useEffect(()=>{
+   if(state!=='ready')return
+   // Tijuana changes day on a whole UTC hour, even when DST changes.
+   let timer:number
+   const refresh=()=>{
+     const current=new Date()
+     setNow(current)
+     clearTimeout(timer)
+     timer=window.setTimeout(refresh,3600000-current.getTime()%3600000)
+   }
+   refresh()
+   document.addEventListener('visibilitychange',refresh)
+   window.addEventListener('focus',refresh)
+   return ()=>{
+     clearTimeout(timer)
+     document.removeEventListener('visibilitychange',refresh)
+     window.removeEventListener('focus',refresh)
+   }
+ },[state])
  const [es,setEs]=useState(localStorage.getItem('kc-lang')==='es')
  const [visible,show]=useState(false)
  const [busy,setBusy]=useState(false)
@@ -59,7 +79,7 @@ function Access(){
    finally{setBusy(false)}
  }
  if(state==='ready'&&data){
-  const now=new Date(),timeZone='America/Tijuana'
+  const timeZone='America/Tijuana'
   return <Dashboard start={data.data} revision={data.version} day={now.toLocaleDateString('sv-SE',{timeZone})}
    hour={Number(now.toLocaleString('en-GB',{timeZone,hour:'2-digit',hourCycle:'h23'}))} capacity={false}
    changePassword={()=>{setEs(localStorage.getItem('kc-lang')==='es');fail('');setState('change')}}

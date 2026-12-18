@@ -24,6 +24,9 @@ export default endpoint(async req=>{
   if(!val.success)return failure(422)
   const {version,data}=val.data
   if(data.options.length!==1||data.goals.length!==12||data.schedule.length!==7||data.services.length!==6)return failure(422)
+  const {daily,dailyChannel}=data.options[0]
+  if(daily!==undefined&&(!Number.isSafeInteger(Number(daily))||Number(daily)<1))return failure(422)
+  if(dailyChannel!==undefined&&!['all','Email'].includes(dailyChannel))return failure(422)
   for(const rows of Object.values(data)){
     if(new Set(rows.map(r=>r.id)).size!==rows.length||rows.some(r=>!r.id))return failure(422)
     if(rows.some(r=>['amount','equivalent','usd','mxn','quote','actual','weekly','goal','prospects'].some(k=>

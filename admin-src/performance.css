@@ -1,0 +1,39 @@
+.performance{container-type:inline-size;font-variant-numeric:tabular-nums}
+.dailyGoal,.dailyBody>div:first-child,.conversionHeader,.conversionHeader>div,.conversionStat>div,.conversionList button{display:flex;align-items:center;gap:12px}
+.dailyGoal{gap:18px;flex-wrap:wrap}
+.dailyBody{flex:1;min-width:0}
+.dailyBody>div:first-child,.conversionHeader{justify-content:space-between;flex-wrap:wrap;gap:8px}
+.dailyBody .track{margin-top:10px}
+.dailyBody strong{font-size:1.06rem;letter-spacing:-.025em;white-space:nowrap}
+.dailyGoal>b{color:var(--green);font-size:.87rem}
+.dailyGoal .textLink{gap:5px}
+.conversionBlock{border-top:1px solid var(--line);padding-top:16px;margin-top:18px;display:grid;gap:14px}
+.conversionHeader>div{gap:8px;flex-wrap:wrap}
+.conversionHeader select{height:34px;font-size:.825rem;width:auto;max-width:100%}
+.conversionStats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.conversionStat{font-size:.84rem;color:var(--body);font-weight:510}
+.conversionStat+.conversionStat{border-left:1px solid var(--line);padding-left:clamp(12px,3cqw,34px)}
+.conversionStat>div{margin-top:5px;align-items:baseline;gap:8px;flex-wrap:wrap}
+.conversionStat b{font-size:1.43rem;color:var(--ink);letter-spacing:-.04em}
+.conversionList summary{cursor:pointer;font-weight:560;font-size:.85rem;color:var(--green)}
+.conversionList>div{max-height:285px;overflow:auto;margin-top:10px}
+.conversionList button{width:100%;border-top:1px solid var(--line);padding:10px 0;text-align:left;font-size:.86rem}
+.conversionList button:hover{color:var(--green)}
+.conversionList button span:first-child{flex:1;overflow-wrap:anywhere}
+@container (max-width:620px){
+ .dailyGoal{gap:12px;justify-content:space-between}
+ .dailyBody{flex-basis:calc(100% - 64px)}
+ .conversionHeader>div{width:100%}
+ .conversionHeader select{flex:1 1 145px}
+}
+@container (max-width:470px){
+ .dailyGoal>.badge{display:none}
+ .dailyBody{flex-basis:100%}
+ .dailyGoal .textLink,.dailyGoal>b{font-size:.79rem}
+ .conversionStats{grid-template-columns:1fr}
+ .conversionStat+.conversionStat{border-left:0;padding:0;border-top:1px solid var(--faint)}
+ .conversionStat,.conversionStat+.conversionStat{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:7px 0}
+ .conversionStat>div{flex-direction:column;align-items:flex-end;gap:1px;margin:0}
+ .conversionStat b{font-size:1.12rem}
+ .conversionBlock{gap:9px}
+}
