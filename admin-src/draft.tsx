@@ -1,3 +1,4 @@
+import {aiErrors as errors} from './ai'
 import {useEffect,useState} from 'react'
 import {Copy,Mail,RotateCcw,MessageCircle,Sparkles,LoaderCircle,Undo2} from 'lucide-react'
 import {generateDraft,mailtoLink,whatsappLink,whatsappBody,draftInput,composeDraft,untouched} from './outreach.mjs'
@@ -7,13 +8,6 @@ export type Message={subject:string,body:string,language:string,whatsapp?:string
 type Props={row:Row,draft:Message,t:(s:string)=>string,onChange:(d:Message)=>void,inCRM?:boolean,
   generate?:(language:string)=>Message,title?:string,note?:string,onContact?:(channel:string)=>void,
   onPending?:(pending:boolean)=>void,channel?:string,lastDate?:string}
-const errors:Record<string,string>={
-  limited:'AI limit reached. Try again later.|Límite de IA alcanzado. Intenta más tarde.',
-  credits:'Check your Vercel AI Gateway credits.|Revisa tus créditos de Vercel AI Gateway.',
-  access:'Check Vercel AI Gateway access.|Revisa el acceso a Vercel AI Gateway.',
-  invalid:'AI returned an incomplete draft. Try again.|La IA devolvió un borrador incompleto. Inténtalo de nuevo.',
-  unavailable:'AI is unavailable. You can edit the current drafts or retry.|IA no disponible. Puedes editar los borradores o reintentar.'
-}
 export function Draft({row,draft,t,onChange,inCRM=false,generate,title,note,onContact,onPending,channel,lastDate}:Props){
  const [notice,show]=useState('')
  const [edits,setEdits]=useState<Record<string,Message>>({})

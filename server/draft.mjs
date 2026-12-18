@@ -1,4 +1,4 @@
-import {getVercelOidcToken} from '@vercel/oidc'
+import {generateJSON,objectSchema,stringFields,safeText} from './ai.mjs'
 import {z} from 'zod'
 import {inspectWebsite,auditTTL} from './homepage.mjs'
 
@@ -10,10 +10,6 @@ export const draftRequest=z.strictObject({
   hasSite:z.boolean(),directoryId:z.string().max(180),
   inquiry:z.enum(['','website','storefront','marketing','custom-software','local-authority','it','other'])
 }).refine(d=>d.inquiry||d.business.trim())
-
-const emailOrPhone=/[^\s@]+@[^\s@]+|(?:\+?\d[\s.()–-]*){7,}/g
-const safeText=text=>text.replace(/(?:https?:\/\/|www\.)\S+/gi,' ').replace(emailOrPhone,' ')
-  .replace(/[\u0000-\u001f\u007f|<>]/g,' ').replace(/\s+/g,' ').trim()
 
 export async function homepageContext(database,data,signal,inspect=inspectWebsite){
   if(data.inquiry||!data.hasSite||!data.directoryId)return ''
@@ -58,33 +54,16 @@ function instructions({language,inquiry,followup,hasSite}){
   ].join('\n')
 }
 
-const fields={subject:{type:'string'},email:{type:'string'},whatsapp:{type:'string'}}
-const outputFormat={type:'json_schema',json_schema:{name:'outreach',strict:true,schema:{
-  type:'object',properties:fields,required:Object.keys(fields),additionalProperties:false
-}}}
 const line=z.string().trim().min(1).refine(s=>!/[<>\u0000-\u001f]|(?:https?:|www\.|wa\.me\/)|\S+@\S+|\[.+\]/i.test(s)&&s===safeText(s))
 const body=max=>z.string().transform(s=>s.replace(/^(?:hi(?: there)?|hey|hello|¡?hola)[!,. ]+/i,'').replace(/\s+/g,' ').trim()).pipe(line.max(max))
 const resultSchema=z.strictObject({subject:line.max(220),email:body(750),whatsapp:body(480)})
   .refine(d=>d.email!==d.whatsapp&&d.email.endsWith('?')&&d.whatsapp.endsWith('?'))
 
 export async function writeDraft(data,homepage,signal){
-  const token=process.env.AI_GATEWAY_API_KEY||await getVercelOidcToken()
   const profile=brandProfile(data,homepage)
-  const res=await fetch('https://ai-gateway.vercel.sh/v1/chat/completions',{
-    method:'POST',redirect:'error',signal:AbortSignal.any([signal,AbortSignal.timeout(14000)]),
-    headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
-    body:JSON.stringify({
-      model:process.env.AI_GATEWAY_MODEL||'openai/gpt-4.1-mini',max_tokens:450,
-      messages:[{role:'system',content:instructions(data)},{role:'user',content:JSON.stringify(profile)}],
-      response_format:outputFormat
-    })
+  const result=await generateJSON({
+    name:'outreach',schema:objectSchema(stringFields(['subject','email','whatsapp'])),validate:resultSchema,
+    instructions:instructions(data),context:profile,maxTokens:450,signal
   })
-  if(!res.ok)return {error:res.status===429?'limited':res.status===402?'credits':[401,403].includes(res.status)?'access':'unavailable'}
-  const choice=(await res.json()).choices?.[0]
-  if(choice?.finish_reason!=='stop'||!choice.message?.content)return {error:'invalid'}
-  try{
-    const result=resultSchema.safeParse(JSON.parse(choice.message.content))
-    if(result.success)return {...result.data,usedHomepage:!!profile.homepage}
-  }catch{}
-  return {error:'invalid'}
+  return result.error?result:{...result,usedHomepage:!!profile.homepage}
 }

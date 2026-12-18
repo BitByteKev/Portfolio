@@ -198,8 +198,35 @@ dialog.triage{width:640px}
 @media(max-width:720px){.sendBar label{flex:1 1 100%}.sendActions .btn{flex:1}.sendActions .grow{display:none}.stepList{grid-template-columns:1fr}.triageActions .btn{flex:1}.triageActions .grow{display:none}.keys{display:none}}
 
 .draftLanguages button{gap:6px}
-.draftBox .aiWrite{color:#5c3ca5;background:#f4f0ff;border-color:#dfd5f8}
-.draftBox .aiWrite:hover{background:#ebe4fc}
+.btn.aiWrite{color:#5c3ca5;background:#f4f0ff;border-color:#dfd5f8}
+.btn.aiWrite:hover{background:#ebe4fc}
 .draftState{display:flex;align-items:center;gap:6px}
 .draftState svg{flex:none;color:#7152c3}
 .draftBox textarea.chatBody{min-height:130px}
+
+
+/* Content planner */
+.contentLink{gap:5px;white-space:nowrap}
+dialog:has(.ideaEditor,.brainstorm){width:650px}
+.brainstorm h2{display:flex;gap:9px;align-items:center}
+.brainstorm h2 svg,.contentWriter strong svg,.contentLink svg{color:#7250b5}
+.brainstorm .ideaHint{margin:19px 0 10px}
+.ideaChoice{display:flex;align-items:flex-start;gap:11px;border:1px solid var(--line);border-radius:11px;padding:13px;margin-top:8px;cursor:pointer;overflow-wrap:anywhere}
+.ideaChoice:has(:checked){background:#f2fbf6;border-color:#7ac0a4}
+.ideaChoice:hover{border-color:#88bda7}
+.ideaChoice input{flex:none;margin:2px 0 0}
+.ideaChoice strong{font-size:.92rem;font-weight:590;line-height:1.4}
+.ideaChoice small{margin-top:4px;line-height:1.5}
+.ideaEditor .contentWriter textarea{min-height:0}
+.contentWriter .copyField{min-width:0}
+.contentWriter .copyField .between{margin-bottom:5px}
+.contentWriter .copyField label{font-weight:610}
+.ideaEditor>.actions,.brainstorm .actions{position:sticky;bottom:0;z-index:1;background:white;border-top:1px solid var(--line);padding:13px 0;flex-wrap:wrap;margin:16px 0 -13px}
+@media(max-width:560px){
+ .ideaEditor>.actions,.brainstorm .actions{gap:6px}
+ .ideaEditor .actions .btn,.brainstorm .actions .btn{padding:0 10px;font-size:.815rem}
+ .brainstorm .actions .btn{flex:1}
+ .brainstorm .actions .btn svg{display:none}
+ .contentWriter .draftActions{gap:5px}
+ .contentWriter .aiWrite{white-space:normal;min-height:36px;height:auto;padding-block:5px}
+}

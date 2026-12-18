@@ -1,6 +1,7 @@
 "use client"
 import {evidence} from './verification'
 import {Draft} from './draft'
+import {ContentWriter} from './content'
 import {draftFor,draftFields,generateDraft,completeDraft,untouched} from './outreach.mjs'
 import {serviceLabels,timelineLabels} from './portfolio'
 import {useState} from 'react'
@@ -14,7 +15,7 @@ export const names:Record<Key,string>={
 export function Editor({edit,data,t,save,close,day,busy}:{edit:Edit,data:Data,t:(s:string)=>string,save:(key:Key,row:Row,remove?:boolean)=>void,close:()=>void,day:string,busy:boolean}){
  const {key,row}=edit
  const client=key==='people'&&row.stage==='won'
- const [r,update]=useState<Row>({...row})
+ const [r,update]=useState<Row>(key==='ideas'&&!row.language?{...row,language:'EN + ES'}:{...row})
  const [confirm,setConfirm]=useState(false)
  const [writing,setWriting]=useState(false)
  const [error,setError]=useState('')
@@ -80,6 +81,7 @@ export function Editor({edit,data,t,save,close,day,busy}:{edit:Edit,data:Data,t:
     if(writing)return
     if(confirm){save(key,r,true);return}
     if(!r.name?.trim()&&['people','tasks','projects','payments','ideas','jobs','options','services','goals','schedule'].includes(key)){setError(t('Enter a name.|Escribe un nombre.'));return}
+    if(key==='ideas'&&r.name.split('|').some(part=>!part.trim())){setError(t('Complete both titles.|Completa ambos títulos.'));return}
     if(key==='people'&&r.plan&&r.end&&r.end<r.start){setError(t('End month must be on or after the start month.|Revisa el mes final.'));return}
     if(key==='people'&&r.plan&&r.stage!=='won'&&!r.end){setError(t('Set a last billing month or remove the plan before moving this client.|Indica el último mes de cobro o quita el plan antes de mover al cliente.'));return}
     if(key==='hours'&&+r.amount>24){setError(t('Use 24 hours or less.|Ingresa 24 horas o menos.'));return}
@@ -90,7 +92,7 @@ export function Editor({edit,data,t,save,close,day,busy}:{edit:Edit,data:Data,t:
     }
     save(key,r)
  }
- return <form onSubmit={e=>{e.preventDefault();commit()}}>
+ return <form className={key==='ideas'?'ideaEditor':undefined} onSubmit={e=>{e.preventDefault();commit()}}>
    <h2>{!immutable?t(row.id?'Edit |Editar ':'Add |Agregar ')+t(type).toLowerCase():t(type)}</h2>
    {confirm?<div className="confirm">{t('Delete this record permanently?|¿Eliminar este registro de forma permanente?')} <b>{t(r.name||r.date)}</b></div>:<div className="fields">
    {key==='people'&&<>
@@ -146,7 +148,20 @@ export function Editor({edit,data,t,save,close,day,busy}:{edit:Edit,data:Data,t:
    </>}
    {key==='hours'&&<>{date('Date|Fecha',true)}{input('amount','Hours|Horas','number',true,false,.01)}{input('name','Activity|Actividad','text',true,true)}</>}
    {key==='ideas'&&<>
-     {title('Video or post title|Título del video o publicación')}{select('stage','Status|Estado',['Idea','Scripting|Guion','Recorded|Grabado','Scheduled|Programado','Published|Publicado'],true)}{date('Publish date|Fecha de publicación')}{select('language','Language|Idioma',['EN','ES','EN + ES'])}{owner}{input('platform','Platforms|Plataformas','text',false,true)}
+     {r.name?.includes('|')?r.name.split('|').slice(0,2).map((part,i)=>
+       <label key={i}>{t('Title|Título')} · {i?'ES':'EN'} *
+         <input required maxLength={150} lang={i?'es':'en'} value={part} onChange={e=>{
+           const pair=r.name.split('|')
+           pair[i]=e.target.value.replaceAll('|','')
+           set('name',pair.join('|'))
+         }}/>
+       </label>):title('Video or post title|Título del video o publicación')}
+     {select('stage','Status|Estado',['Idea','Scripting|Guion','Recorded|Grabado','Scheduled|Programado','Published|Publicado'],true)}
+     {date('Publish date|Fecha de publicación')}
+     {select('language','Language|Idioma',['EN','ES','EN + ES'],true)}{owner}
+     {input('platform','Platforms|Plataformas','text',false,true)}
+     <ContentWriter row={r} t={t} busy={busy} onPending={setWriting}
+       onChange={patch=>{update(prev=>({...prev,...patch}));setError('')}}/>
    </>}
    {key==='jobs'&&<>
      {title('Job or reference|Trabajo o referencia')}{date('Job date|Fecha del trabajo',true)}

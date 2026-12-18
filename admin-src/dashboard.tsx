@@ -3,12 +3,14 @@ import {useState,useEffect,useRef,type ReactNode} from 'react'
 import {format,parseISO,addDays,startOfWeek} from 'date-fns'
 import {es as spanish,enUS} from 'date-fns/locale'
 import {Income} from './income'
+import {Brainstorm} from './content'
+import {ideaDefaults,hasContent} from './content.mjs'
 import {draftFor} from './outreach.mjs'
 import {Discovery} from './leads'
 import {Review,type Tab as ReviewTab} from './review'
 import {NextSteps} from './next'
 import {queue,ready} from './suggest.mjs'
-import {Calculator,UserRoundSearch,LogOut,LockKeyhole,LayoutDashboard, UsersRound, Kanban, FolderClosed, Wallet, Layers3, CalendarDays, ListChecks, Map, Clapperboard, ScanLine, Settings2, PanelLeft, Search, Bell, Globe2, ChevronDown, Plus, X, Check, ChevronRight, Pencil, CircleDollarSign, RefreshCw, ContactRound, Target, Clock3, Download, MoreHorizontal, Send, ClipboardList, CircleCheck, AlertCircle, FileText, UserRoundPlus, BriefcaseBusiness, Timer, type LucideIcon} from 'lucide-react'
+import {Sparkles,Calculator,UserRoundSearch,LogOut,LockKeyhole,LayoutDashboard, UsersRound, Kanban, FolderClosed, Wallet, Layers3, CalendarDays, ListChecks, Map, Clapperboard, ScanLine, Settings2, PanelLeft, Search, Bell, Globe2, ChevronDown, Plus, X, Check, ChevronRight, Pencil, CircleDollarSign, RefreshCw, ContactRound, Target, Clock3, Download, MoreHorizontal, Send, ClipboardList, CircleCheck, AlertCircle, FileText, UserRoundPlus, BriefcaseBusiness, Timer, type LucideIcon} from 'lucide-react'
 import {serviceLabels} from './portfolio'
 import {Chart,money} from './chart'
 import {Editor,names,type Edit} from './editor'
@@ -19,7 +21,7 @@ const pages=[
  ['tasks','Tasks|Tareas',ListChecks],['hours','Weekly schedule|Agenda semanal',CalendarDays],['ideas','Content|Contenido',Clapperboard],['goals','Roadmap|Plan anual',Map],['jobs','AI Estimator|Estimador IA',ScanLine],
 ] as const
 type Page=typeof pages[number][0]
-type WindowName='search'|'inbox'|'quick'|'month'|'options'|'mix'|''
+type WindowName='brainstorm'|'search'|'inbox'|'quick'|'month'|'options'|'mix'|''
 const titles:Partial<Record<Page,string>>={
   people:'Client directory|Directorio de clientes',leads:'Sales pipeline|Seguimiento de ventas',payments:'Finances|Finanzas',services:'Service catalog|Catálogo de servicios',goals:'2027 roadmap|Plan de 2027',outreach:'Outreach queue|Mensajes por enviar',ideas:'Content planner|Plan de contenido',jobs:'AI Estimator|Estimador con IA'
 }
@@ -140,7 +142,7 @@ export default function Dashboard({start,day,hour,revision,capacity,signOut,chan
    touches:{date:day,owner:'Kevin',channel:'Email'},
    payments:{currency:'USD',kind:'project',status:'paid',date:day},
    projects:{currency:'USD',owner:'Kevin',stage:'Planned|Planeado'},
-   ideas:{language:'EN + ES',stage:'Idea',platform:'Instagram, Facebook, TikTok, YouTube Shorts'},
+   ideas:ideaDefaults,
    jobs:{stage:'Review|Revisión',date:day},
    hours:{date:day,name:data.schedule[(parseISO(day).getDay()+6)%7].name}
   }
@@ -177,6 +179,13 @@ export default function Dashboard({start,day,hour,revision,capacity,signOut,chan
   edit(null);open('')
   if(key==='payments'&&item.status==='paid'&&!remove)setMonth(item.date.slice(0,7))
   if(!item.id){setFilter('');setTab('all')}
+ }
+ async function addIdeas(rows:Row[]){
+  if(busy||!rows.length)return
+  const ideas=rows.map(row=>({...row,id:crypto.randomUUID()}))
+  if(await write({...data,ideas:[...ideas,...data.ideas]},t('Added to content planner|Agregado al plan de contenido'))){
+    open('');setFilter('');setTab('all')
+  }
  }
  function toggleTask(r:Row){
    if(r.id==='start1'&&!r.done&&due.some(a=>a.id==='balance')){
@@ -216,7 +225,7 @@ export default function Dashboard({start,day,hour,revision,capacity,signOut,chan
    <b>{date(weekDay(i),mini?'EEE':'EEEE')}</b><span>{t(r.name)}</span><strong>{+r.amount?r.amount+'h':'—'}</strong>
  </button>)}</div>
  const header=(desc:string,buttons?:ReactNode)=><div className="heading"><div><h1>{t(titles[page]||selected[1])}</h1><p>{t(desc)}</p></div><div className="row">{buttons}</div></div>
- const matches=(r:Row,q=filter)=>[t(r.name),company(r.person),t(r.notes),r.contact,r.industry,r.address,r.website,r.inquiry,t(serviceLabels[r.requestType]),r.email,r.market,r.phone,t(r.channel),t(r.category),t(r.owner),t(r.stage),r.date].filter(Boolean).join(' ').toLowerCase().includes(q.trim().toLowerCase())
+ const matches=(r:Row,q=filter)=>[t(r.name),company(r.person),t(r.notes),r.brief,r.platform,r.scriptEN,r.scriptES,r.captionEN,r.captionES,r.contact,r.industry,r.address,r.website,r.inquiry,t(serviceLabels[r.requestType]),r.email,r.market,r.phone,t(r.channel),t(r.category),t(r.owner),t(r.stage),r.date].filter(Boolean).join(' ').toLowerCase().includes(q.trim().toLowerCase())
  const tabs=(options:string[][],searchable=true)=><div className="toolbar"><div className="tabs">{options.map(([id,label])=><button key={id} onClick={()=>setTab(id)} className={tab===id?'selected':''}>{t(label)}</button>)}</div>
  {searchable&&<label className="filter"><Search/><input placeholder={t('Filter records…|Filtrar registros…')} value={filter} onChange={e=>setFilter(e.target.value)}/></label>}</div>
  const empty=(message='No matching records.|No hay registros.')=><div className="empty"><ClipboardList/>{t(message)}</div>
@@ -346,9 +355,14 @@ export default function Dashboard({start,day,hour,revision,capacity,signOut,chan
     const projects=page==='projects'
     const options=projects?['Planned|Planeado','In progress|En curso','In review|En revisión','Delivered|Entregado','On hold|En pausa']:['Idea','Scripting|Guion','Recorded|Grabado','Scheduled|Programado','Published|Publicado']
     const list=data[page].filter(r=>matches(r)&&(tab==='all'||tab===r.stage))
-    return <>{header(projects?'Set scope, track delivery and record payments separately.|Define el alcance, revisa las entregas y registra los pagos por separado.':'Turn client work into short videos in English and Spanish.|Convierte tu trabajo en videos cortos en inglés y español.',add(page))}
+    return <>{header(projects?'Set scope, track delivery and record payments separately.|Define el alcance, revisa las entregas y registra los pagos por separado.':'Turn client work into short videos in English and Spanish.|Convierte tu trabajo en videos cortos en inglés y español.',<>
+        {!projects&&<button className="btn aiWrite" onClick={()=>open('brainstorm')}><Sparkles/>{t('Brainstorm with AI|Generar ideas con IA')}</button>}
+        {add(page)}
+      </>)}
       <section className="card pad">{tabs([all,...options.map(k=>[k,k])])}
       {records(page,list,r=>join(projects?company(r.person):r.language,projects?service(r.service):r.platform,r.owner,r.date&&date(r.date,'MMM d, yyyy')),r=><>
+        {!projects&&<button className="textLink contentLink" onClick={()=>show('ideas',r)}>
+          {hasContent(r)?<FileText size={14}/>:<Sparkles size={14}/>}{t(hasContent(r)?'View draft|Ver borrador':'Write with AI|Escribir con IA')}</button>}
         {projects&&r.amount&&<b>{money(+r.amount)} {r.currency}</b>}
         <Tag color={colors[options.indexOf(r.stage)+1]}>{t(r.stage)}</Tag>
         {projects&&r.amount&&<button className="textLink" onClick={()=>show('payments',{name:r.name,person:r.person||'',amount:r.amount,currency:r.currency,status:'due',date:r.date||''})}>{t('Add balance|Agregar saldo')}</button>}
@@ -407,6 +421,7 @@ export default function Dashboard({start,day,hour,revision,capacity,signOut,chan
  function popup(){
   if(editing)return <Editor edit={editing} data={data} t={t} save={save} close={close} day={day} busy={busy}/>
   switch(overlay){
+   case 'brainstorm':return <Brainstorm t={t} edit={row=>show('ideas',row)} add={addIdeas} busy={busy}/>
    case 'quick':return <><h2>{t('Quick add|Agregar')}</h2><div className="quick">{quick.map(([key,label,I,stage])=><button key={label} onClick={()=>show(key,stage?{stage}:{})}><I/>{t(label)}</button>)}</div></>
    case 'options':return <><h2>{t("Workspace settings|Configuración")}</h2><div className="choices">
     <button onClick={()=>show('options',prefs)}><Settings2/>{t('Names and targets|Nombres y metas')}<ChevronRight/></button>
@@ -460,7 +475,7 @@ export default function Dashboard({start,day,hour,revision,capacity,signOut,chan
    </div></div>
    <div className="content" key={page}>{full&&<p className="error">{t("New quotes are waiting. Export your data and free up workspace storage to import them.|Hay cotizaciones en espera. Exporta tus datos y libera espacio para importarlas.")}</p>}{content()}</div>
    </main>
-   {isModal&&<Dialog close={close}>{popup()}{error&&<div className="error">{error}</div>}{conflict&&<button className="error" onClick={()=>location.reload()}>{t('Newer changes exist. Reload to continue.|Hay cambios recientes. Toca para recargar.')}</button>}</Dialog>}
+   {isModal&&<Dialog key={editing?.key||overlay} close={close}>{popup()}{error&&<div className="error">{error}</div>}{conflict&&<button className="error" onClick={()=>location.reload()}>{t('Newer changes exist. Reload to continue.|Hay cambios recientes. Toca para recargar.')}</button>}</Dialog>}
    {!isModal&&(error||conflict)&&<button className="toast warn" onClick={()=>conflict?location.reload():setError('')}>{conflict?t("Newer changes exist. Click to reload.|Hay cambios recientes. Toca para recargar."):error}</button>}
    {status&&!isModal&&<div className="toast" role="status"><CircleCheck/>{status}</div>}
  </div>
