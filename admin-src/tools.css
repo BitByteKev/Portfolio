@@ -202,7 +202,9 @@ dialog.triage{width:640px}
 .btn.aiWrite:hover{background:#ebe4fc}
 .draftState{display:flex;align-items:center;gap:6px}
 .draftState svg{flex:none;color:#7152c3}
-.draftBox textarea.chatBody{min-height:130px}
+.draftBox .priorText{font-size:.85rem;overflow-wrap:anywhere}
+.draftBox .priorText summary{cursor:pointer;color:var(--green);font-weight:560}
+.draftBox .priorText p{white-space:pre-wrap;font-size:.85rem;margin:8px 0}
 
 
 /* Content planner */

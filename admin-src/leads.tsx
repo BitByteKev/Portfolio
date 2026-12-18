@@ -1,6 +1,6 @@
 import {useEffect,useState,useMemo} from 'react'
 import {Draft,type Message} from './draft'
-import {asLead,draftFor,draftFields,completeDraft,whatsappBody} from './outreach.mjs'
+import {asLead,draftFor,draftFields,completeDraft} from './outreach.mjs'
 import {MessageSquareText,Search,MapPin,Check,Plus,Mail,Phone,Globe2,LoaderCircle,Download,Ban,Zap,Undo2} from 'lucide-react'
 import {Triage} from './triage'
 import {Verification,Scan,evidence,label,stamp,check,mapsLink,outcome,type Automation,type Business} from './verification'
@@ -135,7 +135,7 @@ export function Discovery({people,t,add,busy,edit,preset=''}:{people:Row[],t:(s:
   const cols=['name','market','category','phone','email','website','address','sourceId','sourceRelease','providers','checkType','qualifiedAt','siteHealth','auditStrength','signals','outreachLanguage','outreachSubject','outreachBody','outreachWhatsApp']
   const text=[cols.join(','),...rows.map(item=>{
     const draft=message(item)
-    const row:Row={...item,auditStrength:item.audit?.strength||'',signals:item.audit?label(item.audit,t):'',...draftFields(draft),outreachWhatsApp:whatsappBody(draft)}
+    const row:Row={...item,auditStrength:item.audit?.strength||'',signals:item.audit?label(item.audit,t):'',...draftFields(draft),outreachWhatsApp:draft.body}
     return cols.map(k=>safe(String(row[k]||''))).join(',')
   })].join('\r\n')
   const a=document.createElement('a')

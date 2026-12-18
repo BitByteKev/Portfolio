@@ -1,10 +1,10 @@
 import {aiErrors as errors} from './ai'
 import {useEffect,useState} from 'react'
 import {Copy,Mail,RotateCcw,MessageCircle,Sparkles,LoaderCircle,Undo2} from 'lucide-react'
-import {generateDraft,mailtoLink,whatsappLink,whatsappBody,draftInput,composeDraft,untouched} from './outreach.mjs'
+import {generateDraft,mailtoLink,whatsappLink,previousWhatsApp,draftInput,composeDraft,untouched} from './outreach.mjs'
 import {type Row} from './plan'
 
-export type Message={subject:string,body:string,language:string,whatsapp?:string,source?:string,detail?:string}
+export type Message={subject:string,body:string,language:string,source?:string,detail?:string}
 type Props={row:Row,draft:Message,t:(s:string)=>string,onChange:(d:Message)=>void,inCRM?:boolean,
   generate?:(language:string)=>Message,title?:string,note?:string,onContact?:(channel:string)=>void,
   onPending?:(pending:boolean)=>void,channel?:string,lastDate?:string}
@@ -57,7 +57,7 @@ export function Draft({row,draft,t,onChange,inCRM=false,generate,title,note,onCo
    setMode('idle');ask(false);show('');setError('');setUndo(undefined);onChange(d)
  }
  function edit(fields:Partial<Message>){
-   change({...draft,whatsapp:whatsappBody(draft),...fields,source:'edited'})
+   change({...draft,...fields,source:'edited'})
  }
  function select(lang:string){
    if(lang===draft.language)return
@@ -69,9 +69,10 @@ export function Draft({row,draft,t,onChange,inCRM=false,generate,title,note,onCo
  function selectChannel(isChat:boolean){
    setChat(isChat);onContact?.(isChat?'WhatsApp':'Email');show('');ask(false)
  }
- const body=chat?whatsappBody(draft):draft.body
+ const body=draft.body
+ const previous=!generate&&previousWhatsApp(row)
  const words=body.trim()?body.trim().split(/\s+/).length:0
- const long=words>(chat?65:120)
+ const long=words>120
  const mail=draft.subject.trim()&&draft.body.trim()?mailtoLink(row,draft):''
  const wa=body.trim()?whatsappLink(row,draft):''
  const ai=draft.source==='ai'||draft.source==='homepage'
@@ -95,36 +96,43 @@ export function Draft({row,draft,t,onChange,inCRM=false,generate,title,note,onCo
    </div>
    <div className="draftActions">
     {undo&&!pending&&<button className="textLink" type="button" onClick={()=>{setDetail(undo.detail||'');change(undo)}}><Undo2 size={14}/>{t('Undo|Deshacer')}</button>}
-    <button className="textLink" type="button" aria-expanded={open} onClick={()=>setOpen(!open)}>{t('Brand detail|Detalle de marca')}{detail?' •':''}</button>
+    <button className="textLink" type="button" aria-expanded={open} onClick={()=>setOpen(!open)}>{t('Business detail|Detalle del negocio')}{detail?' •':''}</button>
     {pending?<button type="button" className="textLink" onClick={()=>setMode('idle')}>{t('Cancel|Cancelar')}</button>:
-     <button className="btn mini aiWrite" type="button" onClick={()=>{ask(false);setError('');show('');setMode('rewrite')}}><Sparkles size={14}/>{t(ai||draft.source==='edited'?'Rewrite both|Reescribir ambos':'Write with AI|Escribir con IA')}</button>}
+     <button className="btn mini aiWrite" type="button" onClick={()=>{ask(false);setError('');show('');setMode('rewrite')}}><Sparkles size={14}/>{t(ai||draft.source==='edited'?'Rewrite with AI|Reescribir con IA':'Write with AI|Escribir con IA')}</button>}
    </div>
   </div>
-  {open&&<label>{t('Public fact for the AI to use in both messages|Dato público para la IA en ambos mensajes')}
+  {open&&<label>{t('Public detail you noticed|Detalle público que observaste')}
     <input maxLength={240} placeholder={t('For example, Friday pickups for garden bouquets|Por ejemplo, ramos de jardín para recoger los viernes')}
       value={detail} onChange={e=>{setMode('idle');setDetail(e.target.value)}} onKeyDown={e=>{if(e.key==='Enter')e.preventDefault()}}/>
-    <small>{t('Generate again to apply. Leave out private information.|Vuelve a generar para aplicar. Omite información privada.')}</small>
+    <small>{t('Add a specific service, product or process, then rewrite. Leave out private information.|Agrega un servicio, producto o proceso específico y vuelve a redactar. Omite información privada.')}</small>
   </label>}
   <small role="status" className={'draftState'+(error?' error':'')}>
-   {pending?<><LoaderCircle className="spin" size={14}/>{t('Writing email and WhatsApp drafts…|Redactando correo y WhatsApp…')}</>:
+   {pending?<><LoaderCircle className="spin" size={14}/>{t('Writing your message…|Redactando tu mensaje…')}</>:
     error?t(error):ai?<><Sparkles size={14}/>{t(draft.source==='homepage'?'AI draft based on the business profile and homepage|Borrador de IA basado en el perfil y sitio del negocio':
-     row.source==='portfolio'?'AI draft based on the requested service|Borrador de IA basado en el servicio solicitado':'AI draft based on the business profile|Borrador de IA basado en el perfil del negocio')}</>:
+     row.source==='portfolio'?'AI draft based on the requested service|Borrador de IA basado en el servicio solicitado':
+     draft.detail?'AI draft based on the business profile and your detail|Borrador de IA basado en el perfil y tu detalle':
+     'AI used the business profile only. Add a business detail for a more personal message.|La IA solo usó el perfil. Agrega un detalle del negocio para personalizar el mensaje.')}</>:
      t(stock(draft)||draft.source==='template'?'Standard draft|Borrador estándar':'Custom draft|Borrador personalizado')}
   </small>
   {!generate&&row.source!=='portfolio'&&<small className="draftHint">{t('This message says you already made their site. Have the link ready before you send it.|Este mensaje dice que ya hiciste su sitio. Ten el enlace listo antes de enviarlo.')}</small>}
+  {previous&&previous!==body&&<details className="priorText">
+   <summary>{t('Previous WhatsApp draft|Borrador anterior de WhatsApp')}</summary>
+   <p>{previous}</p>
+   <button type="button" className="textLink" disabled={pending} onClick={()=>{edit({body:previous});setUndo(draft)}}>{t('Use for both channels|Usar en ambos canales')}</button>
+  </details>}
   {!chat&&<label>{t('Subject|Asunto')}<input lang={draft.language.toLowerCase()} maxLength={300} value={draft.subject} onChange={e=>edit({subject:e.target.value})}/></label>}
   <label><span className="between">{t('Message|Mensaje')}<small className={long?'long':''}>{words} {t(words===1?'word|palabra':'words|palabras')}{long?' · '+t('consider trimming|conviene acortarlo'):''}</small></span>
-   <textarea className={chat?'chatBody':''} lang={draft.language.toLowerCase()} rows={chat?5:8} maxLength={4500} value={body}
-    onChange={e=>edit(chat?{whatsapp:e.target.value}:{body:e.target.value})}/></label>
-  {(!draft.subject.trim()||!draft.body.trim())?<small className="error">{t('Complete the email subject and message to save.|Completa el asunto y el mensaje del correo para guardar.')}</small>:
-   !whatsappBody(draft).trim()&&<small className="error">{t('Complete the WhatsApp message to save.|Completa el mensaje de WhatsApp para guardar.')}</small>}
+   <textarea lang={draft.language.toLowerCase()} rows={11} maxLength={4500} value={body}
+    onChange={e=>edit({body:e.target.value})}/></label>
+  <small>{t('Email and WhatsApp share this message. Only email includes the subject.|El correo y WhatsApp comparten este mensaje. Solo el correo incluye el asunto.')}</small>
+  {(!draft.subject.trim()||!body.trim())&&<small className="error">{t('Complete the email subject and message to save.|Completa el asunto y el mensaje del correo para guardar.')}</small>}
   <div className="draftActions">
     {!pending&&!chat&&mail&&<a className="btn primary mini" href={mail} onClick={()=>onContact?.('Email')}><Mail/>{t('Open in email|Abrir en correo')}</a>}
     {!pending&&chat&&wa&&<a className="btn primary mini" href={wa} target="_blank" rel="noreferrer" onClick={()=>onContact?.('WhatsApp')}><MessageCircle/>{t('Open WhatsApp|Abrir WhatsApp')}</a>}
     <button className={'btn mini'+((chat?wa:mail)?'':' primary')} type="button" disabled={pending||!body.trim()} onClick={()=>copy(false)}><Copy/>{t('Copy message|Copiar mensaje')}</button>
     {!chat&&<button className="btn mini" type="button" disabled={pending||!draft.subject.trim()} onClick={()=>copy(true)}>{t('Copy subject|Copiar asunto')}</button>}
-    <button type="button" className="textLink" disabled={pending} onClick={()=>{if(!reset){ask(true);return}setEdits({});change({...make(draft.language),source:'template',detail})}}><RotateCcw size={13}/>{reset?t('Reset both drafts?|¿Restablecer ambos?'):t('Reset|Restablecer')}</button>
+    <button type="button" className="textLink" disabled={pending} onClick={()=>{if(!reset){ask(true);return}setEdits({});change({...make(draft.language),source:'template',detail})}}><RotateCcw size={13}/>{reset?t('Reset draft?|¿Restablecer mensaje?'):t('Reset|Restablecer')}</button>
   </div>
-  <small role="status">{notice?t(notice):t(note||(inCRM?'Saving keeps both drafts in this language. Nothing is sent.|Se guardan ambos borradores en este idioma. No se envía nada.':'Add to the pipeline to keep both drafts. Nothing is sent.|Agrega el prospecto a ventas para guardar ambos borradores. No se envía nada.'))}</small>
+  <small role="status">{notice?t(notice):t(note||(inCRM?'Saving keeps this draft in the selected language. Nothing is sent.|Se guarda el borrador en el idioma seleccionado. No se envía nada.':'Add to the pipeline to keep this draft. Nothing is sent.|Agrega el prospecto a ventas para guardar el borrador. No se envía nada.'))}</small>
  </section>
 }

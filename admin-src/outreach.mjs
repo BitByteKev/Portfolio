@@ -40,16 +40,22 @@ export function draftFor(r){
   if(!r.outreachLanguage||r.outreachBody==null||r.outreachSubject==null)return generateDraft(r)
   if(!r.outreachSource&&legacy(r))return generateDraft(r,r.outreachLanguage)
   return {language:r.outreachLanguage,subject:r.outreachSubject,body:r.outreachBody,
-    ...(r.outreachWhatsApp||r.outreachSource==='edited'?{whatsapp:r.outreachWhatsApp}:{}),...(r.outreachSource?{source:r.outreachSource}:{}),
+    ...(r.outreachSource?{source:r.outreachSource}:{}),
     ...(r.brandDetail?{detail:r.brandDetail}:{})}
 }
-export const whatsappBody=d=>d.whatsapp??d.body.replace('\n\n'+signature,'').replace(/\s+/g,' ').trim()
-export const draftFields=d=>({outreachLanguage:d.language,outreachSubject:d.subject,outreachBody:d.body,
-  outreachWhatsApp:d.whatsapp??'',outreachSource:d.source||'',brandDetail:d.detail||''})
-export const completeDraft=d=>!!d.subject.trim()&&!!d.body.trim()&&!!whatsappBody(d).trim()
-export const untouched=(d,base)=>!d.source&&d.whatsapp==null&&d.subject===base.subject&&d.body===base.body
+// Email and WhatsApp share one editable body. A previous custom WhatsApp
+// version can still be recovered, but is never used automatically.
+export const previousWhatsApp=r=>r.previousWhatsApp||
+  (r.outreachSource==='edited'&&r.outreachWhatsApp!==r.outreachBody?r.outreachWhatsApp:'')
+export const draftFields=(d,row={})=>({
+  outreachLanguage:d.language,outreachSubject:d.subject,outreachBody:d.body,
+  outreachSource:d.source||'',brandDetail:d.detail||'',
+  ...(row.outreachWhatsApp?{outreachWhatsApp:'',previousWhatsApp:previousWhatsApp(row)||''}:{})
+})
+export const completeDraft=d=>!!d.subject.trim()&&!!d.body.trim()
+export const untouched=(d,base)=>!d.source&&d.subject===base.subject&&d.body===base.body
 
-// Allow-list the public facts needed for both messages. Contacts, private notes,
+// Allow-list the public facts needed for the message. Contacts, private notes,
 // the original inquiry and the actual draft text stay out of model requests.
 export function draftInput(row,language,followup,detail=''){
   const inbound=row.source==='portfolio'
@@ -73,8 +79,7 @@ export function composeDraft(row,input,result,lastDate=''){
   const optOut=followup&&!inquiry?(es?'Si no es buen momento, avísenme y no vuelvo a escribir.':
     'If the timing isn’t right, just let me know and I won’t follow up again.'):''
   return {language,subject:result.subject,source:result.usedHomepage?'homepage':'ai',...(detail?{detail}:{}),
-    body:[greeting,(!followup&&!inquiry?intro:reminder)+result.email,optOut,signature].filter(Boolean).join('\n\n'),
-    whatsapp:[greeting,intro+reminder+result.whatsapp,optOut].filter(Boolean).join(' ')}
+    body:[greeting,(!followup&&!inquiry?intro:reminder)+result.email,optOut,signature].filter(Boolean).join('\n\n')}
 }
 export function asLead(r,draft=draftFor(r)){
   return {id:crypto.randomUUID(),name:r.name,market:r.market,stage:'lead',language:draft.language,
@@ -114,5 +119,5 @@ export function whatsappLink(row,draft){
   let n=(row.phone||'').replace(/\D/g,'')
   if(n.length===10)n=row.market==='Tijuana'?'52'+n:row.market==='San Diego'?'1'+n:''
   else if(!(n.length===11&&n[0]==='1')&&!(n.length===12&&n.startsWith('52'))&&!(n.length===13&&n.startsWith('521')))n=''
-  return n?'https://wa.me/'+n+'?text='+encodeURIComponent(whatsappBody(draft)):''
+  return n?'https://wa.me/'+n+'?text='+encodeURIComponent(draft.body):''
 }

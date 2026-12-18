@@ -60,7 +60,7 @@ export function Editor({edit,data,t,save,close,day,busy}:{edit:Edit,data:Data,t:
        // business or recipient. Hand edits stay intact.
        if(untouched(draftFor(r),auto)||['ai','homepage','template'].includes(r.outreachSource)){
          const next=generateDraft(a,k==='language'&&['EN','ES'].includes(value)?value:k==='market'?undefined:r.outreachLanguage)
-         Object.assign(a,draftFields({...next,detail:r.brandDetail,source:r.outreachSource==='template'?'template':''}))
+         Object.assign(a,draftFields({...next,detail:r.brandDetail,source:r.outreachSource==='template'?'template':''},r))
        }
      }
      if(k==='market'&&['Tijuana','San Diego'].includes(value))a.language=value==='Tijuana'?'ES':'EN'
@@ -126,7 +126,7 @@ export function Editor({edit,data,t,save,close,day,busy}:{edit:Edit,data:Data,t:
         {/^https?:\/\//i.test(r.website)&&<a href={r.website} target="_blank" rel="noreferrer">{r.website}</a>}
         <small>{[r.sourceRelease&&'Overture Maps',r.providers,r.sourceId].filter(Boolean).join(' · ')}</small>
       </section>}
-      {r.name?.trim()&&!['won','lost'].includes(r.stage)&&<Draft row={r} draft={draftFor(r)} t={t} inCRM onPending={setWriting} onChange={d=>update(prev=>({...prev,...draftFields(d)}))}/>}
+      {r.name?.trim()&&!['won','lost'].includes(r.stage)&&<Draft row={r} draft={draftFor(r)} t={t} inCRM onPending={setWriting} onChange={d=>update(prev=>({...prev,...draftFields(d,prev)}))}/>}
       {title('Business name|Empresa')}
       {!r.directoryId&&r.source!=='portfolio'&&input('industry','Industry|Sector','text',false,true)}
       {select('stage','Stage|Etapa',ids.map((id,i)=>[id,stages[i]]),true)}

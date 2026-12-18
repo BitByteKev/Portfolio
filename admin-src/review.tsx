@@ -1,7 +1,7 @@
 import {useEffect,useMemo,useState} from 'react'
 import {Send,SkipForward,Mail,Phone,Globe2,Check,X,Pencil,Inbox,Keyboard,CalendarClock} from 'lucide-react'
 import {Draft,type Message} from './draft'
-import {draftFor,draftFields,followupDraft,languageFor,completeDraft,whatsappBody} from './outreach.mjs'
+import {draftFor,draftFields,followupDraft,languageFor,completeDraft} from './outreach.mjs'
 import {queue,ready,followUpDate} from './suggest.mjs'
 import {channelLabel,outcome,outreachChannels} from './conversions.mjs'
 import {evidence} from './verification'
@@ -49,8 +49,8 @@ export function Review({data,day,t,busy,date,start,commit,edit}:Props){
  async function sent(){
    if(!item||!draft||busy||writing||!completeDraft(draft))return
    const p=item.person,next=followUpDate(day,wait),then=following()
-   const touch:Row={id:crypto.randomUUID(),person:p.id,date:day,contactType:item.kind==='new'?'first':'followup',channel:via,owner:'Kevin',notes:(via==='WhatsApp'?whatsappBody(draft):draft.subject).slice(0,300),...(next?{next}:{})}
-   const person:Row={...p,...(followup?{}:draftFields(draft)),stage:p.stage==='lead'?'contact':p.stage,date:next}
+   const touch:Row={id:crypto.randomUUID(),person:p.id,date:day,contactType:item.kind==='new'?'first':'followup',channel:via,owner:'Kevin',notes:(via==='WhatsApp'?draft.body:draft.subject).slice(0,300),...(next?{next}:{})}
+   const person:Row={...p,...(followup?{}:draftFields(draft,p)),stage:p.stage==='lead'?'contact':p.stage,date:next}
    const ok=await commit({...data,touches:[touch,...data.touches],people:data.people.map(r=>r.id===p.id?person:r)},
      t('Logged · |Registrado · ')+p.name+(next?t(' · follow up | · seguimiento ')+date(next):''))
    if(ok)setCurrent(then)
@@ -65,7 +65,7 @@ export function Review({data,day,t,busy,date,start,commit,edit}:Props){
  async function keep(){
    if(!item||!draft||busy||writing||followup||!completeDraft(draft))return
    const p=item.person
-   await commit({...data,people:data.people.map(r=>r.id===p.id?{...p,...draftFields(draft)}:r)},t('Draft saved|Borrador guardado'))
+   await commit({...data,people:data.people.map(r=>r.id===p.id?{...p,...draftFields(draft,p)}:r)},t('Draft saved|Borrador guardado'))
  }
  useEffect(()=>{
    function keys(e:KeyboardEvent){
@@ -98,7 +98,7 @@ export function Review({data,day,t,busy,date,start,commit,edit}:Props){
    <div className="between reviewHead">
     <div><small>{index+1} / {shown.length}{pinned&&index===0?' · '+t('Selected|Seleccionado'):''}</small><h2>{item.person.name}</h2>
      <small>{[item.person.industry,item.person.market,item.person.contact].filter(Boolean).join(' · ')}</small></div>
-    <div className="row">{tag(item)}<button className="icon" aria-label={t('Edit lead|Editar prospecto')} title={t('Edit lead|Editar prospecto')} onClick={()=>edit(followup?item.person:{...item.person,...draftFields(draft)})}><Pencil size={16}/></button></div>
+    <div className="row">{tag(item)}<button className="icon" aria-label={t('Edit lead|Editar prospecto')} title={t('Edit lead|Editar prospecto')} onClick={()=>edit(followup?item.person:{...item.person,...draftFields(draft,item.person)})}><Pencil size={16}/></button></div>
    </div>
    <div className="reach">
     {item.person.email&&<a href={'mailto:'+encodeURIComponent(item.person.email).replace('%40','@')}><Mail size={14}/>{item.person.email}</a>}
@@ -126,7 +126,7 @@ export function Review({data,day,t,busy,date,start,commit,edit}:Props){
    </div>
    <div className="sendActions">
     <button className={'btn mini'+(drop?' delete':'')} disabled={busy} onClick={lost} onBlur={()=>ask(false)}><X/>{t(drop?'Close this lead?|¿Cerrar prospecto?':'Not a fit|No conviene')}</button>
-    {!followup&&<button className="btn mini" disabled={busy||writing||!completeDraft(draft)} onClick={keep}>{t('Save drafts|Guardar borradores')}</button>}
+    {!followup&&<button className="btn mini" disabled={busy||writing||!completeDraft(draft)} onClick={keep}>{t('Save draft|Guardar borrador')}</button>}
     <span className="grow"/>
     <button className="btn" disabled={index>=shown.length-1} onClick={()=>go(1)}><SkipForward/>{t('Skip|Omitir')}</button>
     <button className="btn primary" disabled={busy||writing||!completeDraft(draft)} onClick={sent}><Send/>{t(busy?'Saving…|Guardando…':'Mark sent|Marcar enviado')}</button>
