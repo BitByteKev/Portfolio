@@ -1,5 +1,5 @@
 "use client"
-import {useState,useEffect,useRef,type ReactNode} from 'react'
+import {useState,useEffect,useMemo,useRef,type ReactNode} from 'react'
 import {format,parseISO,addDays,startOfWeek} from 'date-fns'
 import {es as spanish,enUS} from 'date-fns/locale'
 import {Income} from './income'
@@ -15,19 +15,19 @@ import {Sparkles,Calculator,UserRoundSearch,LogOut,LockKeyhole,LayoutDashboard, 
 import {serviceLabels} from './portfolio'
 import {Chart,money} from './chart'
 import {Editor,names,type Edit} from './editor'
-import {metrics,ids,stages,training,type Data,type Key,type Row,total,usd} from './plan'
+import {agencyPlan,categories,metrics,ids,stages,training,type Data,type Key,type Row,total,usd} from './plan'
 
 const pages=[
  ['overview','Overview|Resumen',LayoutDashboard],['people','Clients|Clientes',UsersRound],['leads','Sales pipeline|Ventas',Kanban],['prospects','Lead generation|Prospección',UserRoundSearch],['outreach','Outreach|Mensajes',Send],['projects','Projects|Proyectos',FolderClosed],['payments','Finances|Finanzas',Wallet],['income','Income calculator|Calculadora',Calculator],['services','Services|Servicios',Layers3],
- ['tasks','Tasks|Tareas',ListChecks],['hours','Weekly schedule|Agenda semanal',CalendarDays],['ideas','Content|Contenido',Clapperboard],['goals','Roadmap|Plan anual',Map],['jobs','AI Estimator|Estimador IA',ScanLine],
+ ['tasks','Tasks|Tareas',ListChecks],['hours','Weekly schedule|Agenda semanal',CalendarDays],['ideas','Content|Contenido',Clapperboard],['goals','Roadmap|Plan anual',Map],
 ] as const
 type Page=typeof pages[number][0]
 type WindowName='brainstorm'|'search'|'inbox'|'quick'|'month'|'options'|'mix'|''
 const titles:Partial<Record<Page,string>>={
-  people:'Client directory|Directorio de clientes',leads:'Sales pipeline|Seguimiento de ventas',payments:'Finances|Finanzas',services:'Service catalog|Catálogo de servicios',goals:'2027 roadmap|Plan de 2027',outreach:'Outreach queue|Mensajes por enviar',ideas:'Content planner|Plan de contenido',jobs:'AI Estimator|Estimador con IA'
+  people:'Client directory|Directorio de clientes',leads:'Sales pipeline|Seguimiento de ventas',payments:'Finances|Finanzas',services:'Service catalog|Catálogo de servicios',goals:'2027 roadmap|Plan de 2027',outreach:'Outreach queue|Mensajes por enviar',ideas:'Content planner|Plan de contenido'
 }
 const quick:[Key,string,LucideIcon,string?][]=[
- ['people','Lead|Prospecto',UserRoundPlus],['people','Client|Cliente',UsersRound,'won'],['payments','Payment|Pago',CircleDollarSign],['tasks','Task|Tarea',ListChecks],['projects','Project|Proyecto',BriefcaseBusiness],['touches','Outreach|Contacto de ventas',Send],['hours','Time entry|Registro de tiempo',Timer],['ideas','Content idea|Idea de contenido',Clapperboard],['jobs','Estimate|Presupuesto',ScanLine]
+ ['people','Lead|Prospecto',UserRoundPlus],['people','Client|Cliente',UsersRound,'won'],['payments','Payment|Pago',CircleDollarSign],['tasks','Task|Tarea',ListChecks],['projects','Project|Proyecto',BriefcaseBusiness],['touches','Outreach|Contacto de ventas',Send],['hours','Time entry|Registro de tiempo',Timer],['ideas','Content idea|Idea de contenido',Clapperboard]
 ]
 const colors=['green','purple','blue','orange','rose','cyan']
 const pct=(n:number,d:number)=>d?Math.max(0,Math.min(n/d*100,100)):0
@@ -41,6 +41,8 @@ function Dialog({close,children}:{close:()=>void,children:ReactNode}){
 }
 export default function Dashboard({start,day,hour,revision,capacity,signOut,changePassword}:{signOut:()=>void,changePassword:()=>void,start:Data,day:string,hour:number,revision:number,capacity:boolean}){
  const [data,setData]=useState(start)
+ // Full workspace snapshots are used for writes and exports, including archived records.
+ const visible=useMemo(()=>agencyPlan(data),[data])
  const [full,setFull]=useState(capacity)
  const version=useRef(revision)
  const [busy,setBusy]=useState(false)
@@ -71,7 +73,7 @@ export default function Dashboard({start,day,hour,revision,capacity,signOut,chan
  const current=metrics(data,period,weekDay(0),weekDay(6))
  const {revenue,balance,due,plans,mrr,clients,leads,touched,target}=current
  const prefs=data.options[0]
- const launch=data.tasks.filter(r=>r.group==='launch')
+ const launch=visible.tasks.filter(r=>r.group==='launch')
  const completed=launch.filter(r=>r.done).length
  const ordered=[...launch].sort((a,b)=>Number(!!a.done)-Number(!!b.done))
  const selected=pages.find(([i])=>i===page)!
@@ -80,7 +82,7 @@ export default function Dashboard({start,day,hour,revision,capacity,signOut,chan
  const weekly=data.hours.filter(r=>r.date>=weekDay(0)&&r.date<=weekDay(6))
  const website=data.people.filter(p=>p.source==='portfolio')
  const followups=data.people.filter(r=>r.date&&r.date<=day&&r.stage!=='lost')
- const urgent=data.tasks.filter(r=>!r.done&&r.date&&r.date<=day)
+ const urgent=visible.tasks.filter(r=>!r.done&&r.date&&r.date<=day)
  const alerts:[Key,Row][]=[...due.map(r=>['payments',r] as [Key,Row]),...followups.map(r=>['people',r] as [Key,Row]),...urgent.map(r=>['tasks',r] as [Key,Row])]
  const [seen,setSeen]=useState('')
  const signature=alerts.map(([,r])=>r.id+r.date+r.amount).join()
@@ -144,7 +146,6 @@ export default function Dashboard({start,day,hour,revision,capacity,signOut,chan
    payments:{currency:'USD',kind:'project',status:'paid',date:day},
    projects:{currency:'USD',owner:'Kevin',stage:'Planned|Planeado'},
    ideas:ideaDefaults,
-   jobs:{stage:'Review|Revisión',date:day},
    hours:{date:day,name:data.schedule[(parseISO(day).getDay()+6)%7].name}
   }
   open('');drawer(false);setError('');edit({key,row:{...(row.id?{}:defaults[key]),...row,...(key==='projects'&&!row.currency?{currency:'USD'}:{})}})
@@ -188,13 +189,18 @@ export default function Dashboard({start,day,hour,revision,capacity,signOut,chan
     open('');setFilter('');setTab('all')
   }
  }
+ function toggleDone(key:'tasks'|'goals',r:Row){
+   // Toggle the stored row so a display label never overwrites saved data.
+   const original=data[key].find(item=>item.id===r.id)
+   if(original)save(key,{...original,done:original.done?'':'yes'})
+ }
  function toggleTask(r:Row){
    if(r.id==='start1'&&!r.done&&due.some(a=>a.id==='balance')){
     show('payments',{...due.find(a=>a.id==='balance')!,status:'paid',date:day});return
    }
-   save('tasks',{...r,done:r.done?'':'yes'})
+   toggleDone('tasks',r)
  }
- const nav=(a:number,b:number)=><>{pages.slice(a,b).map(([id,label,Icon])=><a key={id} className={'nav '+(page===id?'active':'')} title={t(label)} href={'#'+id} onClick={e=>{e.preventDefault();go(id)}}><Icon/><span>{t(label)}</span>{id==='tasks'&&data.tasks.some(i=>!i.done)&&<small>{data.tasks.filter(i=>!i.done).length}</small>}{id==='outreach'&&waiting>0&&<small>{waiting}</small>}</a>)}</>
+ const nav=(a:number,b:number)=><>{pages.slice(a,b).map(([id,label,Icon])=><a key={id} className={'nav '+(page===id?'active':'')} title={t(label)} href={'#'+id} onClick={e=>{e.preventDefault();go(id)}}><Icon/><span>{t(label)}</span>{id==='tasks'&&visible.tasks.some(i=>!i.done)&&<small>{visible.tasks.filter(i=>!i.done).length}</small>}{id==='outreach'&&waiting>0&&<small>{waiting}</small>}</a>)}</>
  const monthButton=<button className="btn month" onClick={()=>open('month')}><CalendarDays/><span>{periodLabel()}</span><ChevronDown size={14}/></button>
  const add=(key:Key,row:Row={},label?:string)=><button className="btn primary" onClick={()=>show(key,row)}><Plus/>{label?t(label):t('Add |Agregar ')+t(names[key]).toLowerCase()}</button>
  const link=(p:Page,label='View all|Ver todo')=><button className="textLink" onClick={()=>go(p)}>{t(label)}</button>
@@ -214,9 +220,8 @@ export default function Dashboard({start,day,hour,revision,capacity,signOut,chan
  const taskRow=(r:Row,small=false)=><div key={r.id} className={'taskRow '+(r.done?'done':'')}>
     <button className="checkbox" role="checkbox" disabled={busy} aria-label={t(r.name)} aria-checked={!!r.done} onClick={()=>toggleTask(r)}>{r.done&&<Check/>}</button>
     <button className="taskText" onClick={()=>show('tasks',r)}><span>{t(r.name)}</span>{!small&&<small>{[t(r.owner),r.date&&date(r.date,'MMM d, yyyy'),t(r.group==='launch'?'First 30 days|Primeros 30 días':'Ongoing|En curso')].filter(Boolean).join(' · ')}</small>}</button>
-    <Tag color={['purple','green','blue','orange','rose','cyan'][categoriesIndex(r.category)]}>{t(r.category)}</Tag>
+    <Tag color={['purple','green','blue','orange','rose','cyan'][categories.indexOf(r.category)]}>{t(r.category)}</Tag>
  </div>
- function categoriesIndex(s:string){return ['Strategy','Finance','Clients','Marketing','Sales','Estimator'].indexOf(s?.split('|')[0])}
  const firstTasks=<section className="card launch">
   <div className="between"><h2>{t('First 30 days|Primeros 30 días')}</h2>{link('tasks')}</div>
   <div className="taskProgress">{progress(completed,launch.length)}<b>{completed}/{launch.length}</b></div>
@@ -265,7 +270,7 @@ export default function Dashboard({start,day,hour,revision,capacity,signOut,chan
   if(!rows.length)return empty()
   return <div className="records">{rows.map((r,i)=><div key={r.id} className="record">
     <button className="recordInfo" onClick={()=>show(key,r)}>
-     {lead?lead(r):<i className={'badge '+colors[i%6]}>{key==='payments'?<Wallet/>:key==='ideas'?<Clapperboard/>:key==='projects'?<FolderClosed/>:key==='hours'?<Clock3/>:key==='jobs'?<ScanLine/>:<ContactRound/>}</i>}
+     {lead?lead(r):<i className={'badge '+colors[i%6]}>{key==='payments'?<Wallet/>:key==='ideas'?<Clapperboard/>:key==='projects'?<FolderClosed/>:key==='hours'?<Clock3/>:<ContactRound/>}</i>}
      <span><strong>{t(r.name)||company(r.person)}</strong><small>{desc(r)}</small></span>
     </button>
     <div className="details">{detail(r)}</div>
@@ -332,7 +337,7 @@ export default function Dashboard({start,day,hour,revision,capacity,signOut,chan
     </div></>
    }
    case 'tasks':{
-    const rows=data.tasks.filter(r=>matches(r)&&(tab==='all'||(tab==='done'?!!r.done:tab==='open'?!r.done:r.group===tab)))
+    const rows=visible.tasks.filter(r=>matches(r)&&(tab==='all'||(tab==='done'?!!r.done:tab==='open'?!r.done:r.group===tab)))
     return <>{header('Choose an owner, add deadlines and check off completed work.|Asigna responsables, fechas y marca tareas terminadas.',add('tasks'))}
     {panel('First 30 days|Primeros 30 días',<div className="taskProgress">{progress(completed,launch.length)}<b>{completed}/{launch.length}</b></div>,<button className="textLink" onClick={()=>show('tasks',{group:'launch'})}>{t('Add to list|Agregar a la lista')}</button>)}
     <section className="card pad">{tabs([all,['launch','First 30 days|Primeros 30 días'],['regular','Ongoing|En curso'],['open','Open|Pendientes'],['done','Completed|Terminadas']])}
@@ -342,7 +347,7 @@ export default function Dashboard({start,day,hour,revision,capacity,signOut,chan
     </>
    }
    case 'hours':return <>
-    {header("Plan around your hauling work and protect Friday for rest.|Organiza tus horas de trabajo y reserva el viernes para descansar.",add('hours'))}
+    {header("Plan your week and track time spent on client and agency work.|Organiza tu semana y registra el tiempo dedicado a clientes y a la agencia.",add('hours'))}
     <div className="two">
     {panel('Weekly schedule|Agenda semanal',weeklyList())}
     {panel('Time logged|Tiempo registrado',<div className="goalBody">
@@ -355,7 +360,7 @@ export default function Dashboard({start,day,hour,revision,capacity,signOut,chan
    case 'projects':case 'ideas':{
     const projects=page==='projects'
     const options=projects?['Planned|Planeado','In progress|En curso','In review|En revisión','Delivered|Entregado','On hold|En pausa']:['Idea','Scripting|Guion','Recorded|Grabado','Scheduled|Programado','Published|Publicado']
-    const list=data[page].filter(r=>matches(r)&&(tab==='all'||tab===r.stage))
+    const list=visible[page].filter(r=>matches(r)&&(tab==='all'||tab===r.stage))
     return <>{header(projects?'Set scope, track delivery and record payments separately.|Define el alcance, revisa las entregas y registra los pagos por separado.':'Turn client work into short videos in English and Spanish.|Convierte tu trabajo en videos cortos en inglés y español.',<>
         {!projects&&<button className="btn aiWrite" onClick={()=>open('brainstorm')}><Sparkles/>{t('Brainstorm with AI|Generar ideas con IA')}</button>}
         {add(page)}
@@ -368,7 +373,6 @@ export default function Dashboard({start,day,hour,revision,capacity,signOut,chan
         <Tag color={colors[options.indexOf(r.stage)+1]}>{t(r.stage)}</Tag>
         {projects&&r.amount&&<button className="textLink" onClick={()=>show('payments',{name:r.name,person:r.person||'',amount:r.amount,currency:r.currency,status:'due',date:r.date||''})}>{t('Add balance|Agregar saldo')}</button>}
       </>)}</section>
-     {projects&&panel('Current product focus|Producto prioritario',<p>{t("Validate photo estimates at San Diego Hauling & Demo. Collect job costs before expanding to another hauling company.|Valida presupuestos por foto en San Diego Hauling & Demo. Registra costos antes de probar con otra empresa.")}</p>,link('jobs','AI Estimator|Estimador IA'))}
     </>
    }
    case 'services':return <>
@@ -385,8 +389,8 @@ export default function Dashboard({start,day,hour,revision,capacity,signOut,chan
    case 'goals':return <>
     {header("Your plan for reaching "+money(+prefs.goal)+" per month.|Tu plan para alcanzar "+money(+prefs.goal)+" al mes.",<button className="btn primary" onClick={()=>open('mix')}>{t("Model a sales mix|Simular ventas")}</button>)}
     <section className="card pad roadmap">
-     {data.goals.map(r=><div className="record" key={r.id}>
-      <button className={'checkbox '+(r.done?'checked':'')} onClick={()=>save('goals',{...r,done:r.done?'':'yes'})} role="checkbox" aria-checked={!!r.done} aria-label={periodLabel(r.id)}>{!!r.done&&<Check/>}</button>
+     {visible.goals.map(r=><div className="record" key={r.id}>
+      <button className={'checkbox '+(r.done?'checked':'')} onClick={()=>toggleDone('goals',r)} role="checkbox" aria-checked={!!r.done} aria-label={periodLabel(r.id)}>{!!r.done&&<Check/>}</button>
       <button className="recordInfo" onClick={()=>show('goals',r)}><b>{date(r.id+'-01','MMMM')}</b><span>{t(r.name)}</span></button>
       <b>{money(+r.amount)}{r.id==='2027-12'?'+':''}</b>
       <button className="icon" aria-label={t('Edit|Editar')} onClick={()=>show('goals',r)}><Pencil size={16}/></button>
@@ -396,20 +400,9 @@ export default function Dashboard({start,day,hour,revision,capacity,signOut,chan
     {panel('Long-term monthly targets|Metas mensuales a largo plazo',<div className="schedule">{['Establish KC Digital|Establecer KC Digital','Launch the first software product|Lanzar el primer producto','Move toward full-time tech work if profitable|Pasar a tiempo completo si es rentable','Expand subscriptions and delegate delivery|Aumentar suscripciones y delegar','Run a profitable technology company together|Dirigir juntos una empresa rentable'].map((s,i)=><div key={i}><b>{2027+i}</b><span>{t(s)}</span><strong>{money([+prefs.goal,5000,8000,12000,15000][i])}{i===4?'+':''}</strong></div>)}</div>)}
     {panel('Learning priorities|Aprendizaje prioritario',<ol>{training.map(s=><li key={s}>{t(s)}</li>)}</ol>)}</div>
    </>
-   case 'jobs':{
-    const results=data.jobs.filter(r=>r.stage==='Completed|Terminado'&&r.actual)
-    return <>
-     {header('San Diego Hauling & Demo · Manual validation log for the photo estimator prototype.|San Diego Hauling & Demo · Registro manual de validación del prototipo por fotos.',add('jobs'))}
-     <div className="three">{miniStat('Jobs logged|Trabajos registrados',String(data.jobs.length))}{miniStat('Awaiting review|Por revisar',String(data.jobs.filter(r=>!r.approved).length))}{miniStat('Quoted less actual cost|Cotización menos costo real',results.length?money(results.reduce((n,r)=>n+(+r.quote)-(+r.actual),0)):'—','Completed jobs · USD|Trabajos terminados · USD')}</div>
-     <section className="card pad">{tabs([all,['pending','Review|Revisión'],['closed','Completed|Terminados']])}
-      {data.jobs.length?records('jobs',data.jobs.filter(r=>matches(r)&&(tab==='all'||(tab==='pending'?!r.approved:r.stage==='Completed|Terminado'))),r=>join(date(r.date),r.location,money(+r.low)+' – '+money(+r.high),r.actual?t('Cost |Costo ')+money(+r.actual):''),r=><Tag color={r.approved?'green':'orange'}>{t(r.stage)}</Tag>):empty('Add a past estimate and actual job costs to start comparing jobs.|Agrega un presupuesto anterior y los costos reales para comparar trabajos.')}
-     </section>
-     {panel('Prototype workflow|Proceso del prototipo',<ol>{['Record the photo link, visible items and estimated volume.|Registra la foto, los objetos y el volumen estimado.','Account for location, access, labor and disposal.|Considera ubicación, acceso, mano de obra y desecho.','Enter a preliminary range and review it before approving any quote.|Registra un rango preliminar y revísalo antes de aprobar un precio.','Send the quote separately, then record scheduling and actual costs.|Envía la cotización por separado y registra la fecha y los costos reales.'].map(s=><li key={s}>{t(s)}</li>)}</ol>)}
-    </>
-   }
   }
  }
- const searchKeys:Key[]=['people','projects','payments','tasks','ideas','services','jobs','goals','touches','hours']
+ const searchKeys:Key[]=['people','projects','payments','tasks','ideas','services','goals','touches','hours']
  const mixRows=[...data.services.slice(3),data.services[0]]
  const estimate=mixRows.map((s,i)=>+s.usd*mix[i])
  const greetName=prefs.name==='Kevin'?'Kevin Cromley':prefs.name
@@ -434,7 +427,7 @@ export default function Dashboard({start,day,hour,revision,capacity,signOut,chan
    case 'inbox':return <><h2>{t('Notifications|Notificaciones')}</h2><div className="choices">{alerts.length?alerts.map(([key,r])=><button key={r.id} onClick={()=>show(key,r)}><AlertCircle/><span>{t(r.name)}<small>{key==='payments'?money(usd(r))+' '+t('outstanding|por cobrar'):t(key==='tasks'?'Task due|Tarea pendiente':r.source==='portfolio'&&r.stage==='lead'?'Website quote|Cotización web':'Follow-up due|Seguimiento pendiente')+' · '+date(r.date)}</small></span><ChevronRight/></button>):empty('You’re all caught up.|Estás al día.')}</div></>
    case 'search':{
     const pp=pages.filter(p=>t(p[1]).toLowerCase().includes(query.toLowerCase()))
-    const hits=query?searchKeys.flatMap(key=>data[key].filter(r=>matches(r,query)).map(row=>({key,row}))):[]
+    const hits=query?searchKeys.flatMap(key=>visible[key].filter(r=>matches(r,query)).map(row=>({key,row}))):[]
     return <><h2>{t('Search workspace|Buscar en el panel')}</h2><label className="filter tall"><Search/><input autoFocus placeholder={t('Clients, projects, tasks…|Clientes, proyectos, tareas…')} value={query} onChange={e=>search(e.target.value)}/></label>
      <div className="choices results">{pp.map(([p,label,I])=><button key={p} onClick={()=>go(p)}><I/>{t(label)}<ChevronRight/></button>)}
      {hits.map(({key,row})=><button key={row.id} onClick={()=>show(key,row)}><FileText/><span>{t(row.name)||company(row.person)}<small>{t(names[key])}</small></span><ChevronRight/></button>)}
@@ -458,8 +451,7 @@ export default function Dashboard({start,day,hour,revision,capacity,signOut,chan
     <a href="#overview" onClick={e=>{e.preventDefault();go('overview')}} className="brand"><img src="/panel/favicon.svg" alt="KC"/><span>KC Digital</span></a>
     <nav>
      <h3>{t('Workspace|Espacio')}</h3>{nav(0,9)}
-     <h3>{t('Planning|Planeación')}</h3>{nav(9,13)}
-     <h3>{t('Product lab|Laboratorio')}</h3>{nav(13,14)}
+     <h3>{t('Planning|Planeación')}</h3>{nav(9,pages.length)}
     </nav>
     <div className="footnav">
      <button className="nav" title={t('Settings|Configuración')} onClick={()=>{drawer(false);open('options')}}><Settings2/><span>{t('Settings|Configuración')}</span></button>

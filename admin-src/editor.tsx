@@ -10,7 +10,7 @@ import {type Key,type Data,type Row,ids,stages,categories} from './plan'
 
 export type Edit={key:Key,row:Row}
 export const names:Record<Key,string>={
-  budgets:"Budget|Presupuesto",people:"Contact|Contacto",payments:"Payment|Pago",projects:"Project|Proyecto",tasks:"Task|Tarea",touches:"Outreach|Contacto de ventas",hours:"Time entry|Registro de tiempo",ideas:"Content idea|Idea de contenido",jobs:"Estimate|Presupuesto",goals:"Milestone|Objetivo",services:"Service|Servicio",schedule:"Weekly schedule|Horario semanal",options:"Settings|Configuración"
+  budgets:"Budget|Presupuesto",people:"Contact|Contacto",payments:"Payment|Pago",projects:"Project|Proyecto",tasks:"Task|Tarea",touches:"Outreach|Contacto de ventas",hours:"Time entry|Registro de tiempo",ideas:"Content idea|Idea de contenido",goals:"Milestone|Objetivo",services:"Service|Servicio",schedule:"Weekly schedule|Horario semanal",options:"Settings|Configuración"
 }
 export function Editor({edit,data,t,save,close,day,busy}:{edit:Edit,data:Data,t:(s:string)=>string,save:(key:Key,row:Row,remove?:boolean)=>void,close:()=>void,day:string,busy:boolean}){
  const {key,row}=edit
@@ -80,13 +80,11 @@ export function Editor({edit,data,t,save,close,day,busy}:{edit:Edit,data:Data,t:
  function commit(){
     if(writing)return
     if(confirm){save(key,r,true);return}
-    if(!r.name?.trim()&&['people','tasks','projects','payments','ideas','jobs','options','services','goals','schedule'].includes(key)){setError(t('Enter a name.|Escribe un nombre.'));return}
+    if(!r.name?.trim()&&['people','tasks','projects','payments','ideas','options','services','goals','schedule'].includes(key)){setError(t('Enter a name.|Escribe un nombre.'));return}
     if(key==='ideas'&&r.name.split('|').some(part=>!part.trim())){setError(t('Complete both titles.|Completa ambos títulos.'));return}
     if(key==='people'&&r.plan&&r.end&&r.end<r.start){setError(t('End month must be on or after the start month.|Revisa el mes final.'));return}
     if(key==='people'&&r.plan&&r.stage!=='won'&&!r.end){setError(t('Set a last billing month or remove the plan before moving this client.|Indica el último mes de cobro o quita el plan antes de mover al cliente.'));return}
     if(key==='hours'&&+r.amount>24){setError(t('Use 24 hours or less.|Ingresa 24 horas o menos.'));return}
-    if(key==='jobs'&&+r.high<+r.low){setError(t('Check the price range.|Revisa el rango de precio.'));return}
-    if(key==='jobs'&&['Scheduled|Programado','Completed|Terminado','Approved|Aprobado'].includes(r.stage)&&!r.approved){setError(t('Confirm manual review first.|Primero confirma la revisión manual.'));return}
     if(key==='people'&&r.outreachLanguage&&!completeDraft(draftFor(r))){
       setError(t('Complete the message or reset the draft.|Completa el mensaje o restablece el borrador.'));return
     }
@@ -162,17 +160,6 @@ export function Editor({edit,data,t,save,close,day,busy}:{edit:Edit,data:Data,t:
      {input('platform','Platforms|Plataformas','text',false,true)}
      <ContentWriter row={r} t={t} busy={busy} onPending={setWriting}
        onChange={patch=>{update(prev=>({...prev,...patch}));setError('')}}/>
-   </>}
-   {key==='jobs'&&<>
-     {title('Job or reference|Trabajo o referencia')}{date('Job date|Fecha del trabajo',true)}
-     {select('stage','Status|Estado',['Review|Revisión','Approved|Aprobado','Scheduled|Programado','Completed|Terminado'],true)}
-     {input('photo','Photo link|Enlace a fotos','url',false,true)}
-     {input('items','Visible items|Objetos')}{input('volume','Volume (yd³)|Volumen (yd³)','number')}
-     {input('location','Location|Ubicación')}{input('access','Access|Acceso')}
-     {input('labor','Labor ($)|Mano de obra ($)','number')}{input('disposal','Disposal ($)|Desecho ($)','number')}
-     {input('low','Low estimate ($)|Mínimo ($)','number',true)}{input('high','High estimate ($)|Máximo ($)','number',true)}
-     {check('approved','I reviewed and approved this estimate|Revisé y aprobé este presupuesto')}
-     {input('quote','Final quote ($)|Cotización final ($)','number',!!r.approved)}{input('actual','Actual cost ($)|Costo real ($)','number',r.stage==='Completed|Terminado')}
    </>}
    {key==='services'&&<>
     {title('Service name|Nombre del servicio')}{input('usd','San Diego · USD','number',true)}{input('mxn','Tijuana · MXN','number',true)}
