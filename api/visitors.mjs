@@ -16,6 +16,24 @@ async function presence(database){
   return collection
 }
 
+// Vercel supplies these fields at the edge. Do not accept location in the
+// public request body or copy coordinates, postal codes or IPs into presence.
+function visitorLocation(headers){
+  const code=(headers.get('x-vercel-ip-country')||'').toUpperCase()
+  const country=/^[A-Z]{2}$/.test(code)&&code!=='XX'&&code!=='ZZ'?code:''
+  const subdivision=(headers.get('x-vercel-ip-country-region')||'').toUpperCase()
+  const region=country&&/^[A-Z0-9]{1,3}$/.test(subdivision)?subdivision:''
+  let city=''
+  const encoded=headers.get('x-vercel-ip-city')
+  if(encoded&&encoded.length<=720){
+    try{
+      const name=decodeURIComponent(encoded.replace(/\+/g,' ')).trim().normalize()
+      if(/^[\p{L}\p{M}\p{N} .’'ʻ(),·-]{1,80}$/u.test(name)&&/\p{L}/u.test(name)&&!/^unknown$/i.test(name))city=name
+    }catch{/* Malformed encoding should not discard a valid country or check-in. */}
+  }
+  return city||country?{city,region,country}:null
+}
+
 async function report(request){
   if(!sessionId(request))return failure()
   const database=await db()
@@ -31,8 +49,8 @@ async function report(request){
     }}
   ]).toArray()
   const pages=result.pages.map(({_id,count})=>({page:_id,count}))
-  const rows=result.rows.map(({_id,page,language,device,seenAt})=>({
-    id:_id.slice(0,8),page,language,device,seenAt:seenAt.getTime()
+  const rows=result.rows.map(({_id,page,language,device,location,seenAt})=>({
+    id:_id.slice(0,8),page,language,device,location:location??null,seenAt:seenAt.getTime()
   }))
   return reply(200,{pages,rows,checkedAt:now})
 }
@@ -60,6 +78,6 @@ export default endpoint(async request=>{
   const visitors=await presence(database)
   // Overwrite the current page. Never build a browsing history or join the CRM.
   await visitors.updateOne({_id:fingerprint('visit:'+token)},
-    {$set:{...parsed.data,device,seenAt:new Date()}},{upsert:true})
+    {$set:{...parsed.data,device,location:visitorLocation(headers),seenAt:new Date()}},{upsert:true})
   return reply(200,{ok:true},{'Set-Cookie':cookie+'='+token+'; Secure; HttpOnly; SameSite=Strict; Path=/api/visitors; Max-Age='+activeSeconds})
 })

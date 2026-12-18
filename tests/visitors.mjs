@@ -36,7 +36,7 @@ test('untrusted requests cannot read visits or supply URLs, form values or times
   assert.equal((await post(input,{'content-type':'text/plain'})).status,403)
   assert.equal((await post('invalid')).status,400)
   assert.equal((await post('x'.repeat(257))).status,413)
-  for(const data of [{page:'admin'},{page:'index.html?name=A'},{language:'FR'},{email:'x'},{seenAt:0},{page:'privacy.html'}]){
+  for(const data of [{page:'admin'},{page:'index.html?name=A'},{language:'FR'},{email:'x'},{location:{city:'test'}},{city:'test'},{seenAt:0},{page:'privacy.html'}]){
     assert.equal((await post({...input,...data})).status,422)
   }
   for(const headers of [{dnt:'1'},{'sec-gpc':'1'},{'user-agent':'Googlebot/2.1'}]){
@@ -65,7 +65,7 @@ test('check-ins replace one anonymous session, expire automatically and are read
       },
       async updateOne({_id},update,options){
         assert.equal(options.upsert,true)
-        assert.deepEqual(Object.keys(update.$set).sort(),['device','language','page','seenAt'])
+        assert.deepEqual(Object.keys(update.$set).sort(),['device','language','location','page','seenAt'])
         records.set(_id,{_id,...update.$set})
       },
       aggregate(stages){
@@ -84,7 +84,12 @@ test('check-ins replace one anonymous session, expire automatically and are read
   const header=first.headers.get('set-cookie')
   assert.match(header,/Secure; HttpOnly; SameSite=Strict; Path=\/api\/visitors; Max-Age=60/)
   const cookie=header.split(';')[0]
-  const second=await post({page:'contact.html',language:'ES'},{cookie})
+  assert.equal([...records.values()][0].location,null)
+  const location={city:'San José',region:'CA',country:'US'}
+  const second=await post({page:'contact.html',language:'ES'},{cookie,
+    'x-vercel-ip-city':'San%20Jos%C3%A9','x-vercel-ip-country-region':'CA','x-vercel-ip-country':'US',
+    'x-vercel-ip-latitude':'37.3','x-vercel-ip-longitude':'-121.9','x-vercel-ip-postal-code':'95101',
+    'x-vercel-forwarded-for':'192.0.2.70'})
   assert.deepEqual(await second.json(),{ok:true})
   assert.equal(second.headers.get('set-cookie'),header)
   assert.equal(records.size,1)
@@ -92,6 +97,7 @@ test('check-ins replace one anonymous session, expire automatically and are read
   assert.equal(record.page,'contact.html')
   assert.equal(record.device,'mobile')
   assert.equal(record.language,'ES')
+  assert.deepEqual(record.location,location)
   assert.notEqual(record._id,cookie.split('=')[1])
   assert.equal((await get(owner)).status,401)
   assert.equal(reads,0)
@@ -100,7 +106,24 @@ test('check-ins replace one anonymous session, expire automatically and are read
   assert.equal(response.headers.get('cache-control'),'private, no-store')
   const report=await response.json()
   assert.deepEqual(report.pages,[{page:'contact.html',count:1}])
-  assert.deepEqual(report.rows,[{id:record._id.slice(0,8),page:'contact.html',device:'mobile',language:'ES',seenAt:record.seenAt.getTime()}])
+  assert.deepEqual(report.rows,[{id:record._id.slice(0,8),page:'contact.html',device:'mobile',language:'ES',location,seenAt:record.seenAt.getTime()}])
+  await t.test('coarse location replaces the previous value and malformed headers cannot break visits',async()=>{
+    for(const [headers,expected] of [
+      [{'x-vercel-ip-country':'MX','x-vercel-ip-country-region':'BCN','x-vercel-ip-city':'Tijuana'},{city:'Tijuana',region:'BCN',country:'MX'}],
+      [{'x-vercel-ip-city':'S%C3%A3o+Paulo'},{city:'São Paulo',region:'',country:''}],
+      [{'x-vercel-ip-country':'JP','x-vercel-ip-country-region':'13','x-vercel-ip-city':'%E6%9D%B1%E4%BA%AC'},{city:'東京',region:'13',country:'JP'}],
+      [{'x-vercel-ip-city':'abc%EE','x-vercel-ip-country':'CA','x-vercel-ip-country-region':'1234'},{city:'',region:'',country:'CA'}],
+      [{'x-vercel-ip-city':'%3Cscript%3E','x-vercel-ip-country':'XX'},null],
+      [{'x-vercel-ip-city':'192.0.2.1','x-vercel-ip-country':'123'},null],
+      [{'x-vercel-ip-city':'San%20Diego','x-vercel-ip-country':'US'},{city:'San Diego',region:'',country:'US'}],
+      [{},null]
+    ]){
+      const check=await post(input,{cookie,...headers})
+      assert.deepEqual(await check.json(),{ok:true})
+      assert.equal(records.size,1)
+      assert.deepEqual((await (await get(owner)).json()).rows[0].location,expected)
+    }
+  })
   limited=true
   assert.equal((await post()).status,429)
   assert.equal(records.size,1)

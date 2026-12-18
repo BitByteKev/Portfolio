@@ -3,6 +3,10 @@
 .visitorGrid{grid-template-columns:minmax(0,2fr) minmax(260px,1fr);align-items:start}
 .liveIndicator{display:inline-flex;align-items:center;gap:7px;border-radius:20px;background:var(--mint);color:var(--green);padding:5px 10px;font-size:.76rem;font-weight:600}
 .liveIndicator::before{content:"";width:7px;height:7px;background:currentColor;border-radius:50%}
+.visitList{container-type:inline-size}
+.visitorPlace{display:flex;align-items:flex-start;gap:6px;overflow-wrap:anywhere}
+.visitorPlace svg{color:var(--dim);margin-top:3px}
+.visitList .locationColumn{max-width:15rem}
 .visitList table{width:100%;border-collapse:collapse;margin:17px 0 -6px;line-height:1.4;text-align:left}
 .visitList th{font-size:.79rem;color:var(--dim);font-weight:520;padding:3px 10px 11px 0}
 .visitList td{font-size:.88rem;padding:14px 10px 14px 0;color:var(--body);border-top:1px solid var(--faint)}
@@ -33,5 +37,19 @@
   .visitList :is(th,td){padding-right:5px;font-size:.76rem}
   .visitList td :is(b,small){font-size:.74rem}
   .visitList th:last-child{white-space:normal}
-  .visitList td:nth-child(2){overflow-wrap:anywhere}
+  .visitList td:nth-child(3){overflow-wrap:anywhere}
+}
+
+/* Give the location a full line on narrow screens. */
+@container (max-width:530px){
+  .visitList table,.visitList thead,.visitList tbody{display:block}
+  .visitList tr{display:grid;grid-template-columns:1.2fr 1fr auto;align-items:center;gap:7px}
+  .visitList tbody tr{padding:12px 0;border-top:1px solid var(--faint)}
+  .visitList th.locationColumn{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%)}
+  .visitList td{padding:0;border:none;overflow-wrap:anywhere}
+  .visitList td.locationColumn{grid-column:1/-1;grid-row:2;max-width:none}
+  .visitorPlace{align-items:center;gap:5px}
+  .visitorPlace svg{margin-top:0}
+  .visitList .visitorPlace small{display:inline;font-size:inherit}
+  .visitorPlace small::before{content:" · "}
 }

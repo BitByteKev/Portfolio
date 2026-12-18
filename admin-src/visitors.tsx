@@ -1,5 +1,5 @@
-import {useEffect,useRef,useState,type ReactNode} from 'react'
-import {ArrowUpRight,Globe2,LoaderCircle,Mail,Monitor,Radio,RefreshCw,Smartphone,Tablet,UsersRound} from 'lucide-react'
+import {useEffect,useMemo,useRef,useState,type ReactNode} from 'react'
+import {ArrowUpRight,Globe2,LoaderCircle,Mail,MapPin,Monitor,Radio,RefreshCw,Smartphone,Tablet,UsersRound} from 'lucide-react'
 import {activeSeconds,publicPages} from '../shared/visitors.mjs'
 import './visitors.css'
 
@@ -9,7 +9,8 @@ const devices={
   tablet:[Tablet,'Tablet|Tableta']
 } as const
 type Page=Extract<keyof typeof publicPages,string>
-type Visit={id:string,page:Page,language:'EN'|'ES',device:keyof typeof devices,seenAt:number}
+type VisitLocation={city:string,region:string,country:string}
+type Visit={id:string,page:Page,language:'EN'|'ES',device:keyof typeof devices,location?:VisitLocation|null,seenAt:number}
 type Report={rows:Visit[],pages:{page:Page,count:number}[],checkedAt:number}
 const clock=new Intl.DateTimeFormat('en-GB',{hour:'2-digit',minute:'2-digit',second:'2-digit',timeZone:'America/Tijuana'})
 
@@ -64,6 +65,17 @@ function useVisitors(){
 
 export function Visitors({t,header}:{t:(label:string)=>string,header:(description:string,controls:ReactNode)=>ReactNode}){
   const {report,loading,failed,refresh}=useVisitors()
+  const locale=t('en|es')
+  const countries=useMemo(()=>new Intl.DisplayNames(locale,{type:'region',fallback:'none'}),[locale])
+  function locationLabel(location:Visit['location']){
+    const {city,region,country}=location??{}
+    const place=[city,region].filter(Boolean).join(', ')
+    const name=country&&countries.of(country)
+    return <div className="visitorPlace"><MapPin size={14} aria-hidden="true"/><div>
+      {place||name||t('Unavailable|No disponible')}
+      {place&&name&&<small>{name}</small>}
+    </div></div>
+  }
   const total=report?.pages.reduce((n,p)=>n+p.count,0)??0
   const contacts=report?.pages.find(p=>p.page==='contact.html')?.count??0
   return <>
@@ -88,11 +100,12 @@ export function Visitors({t,header}:{t:(label:string)=>string,header:(descriptio
             <p>{t('New visits will appear here automatically.|Las nuevas visitas aparecerán aquí automáticamente.')}</p>
             <a className="btn mini" href="/" target="_blank" rel="noopener noreferrer">{t('Open site|Abrir sitio')}<ArrowUpRight/></a>
           </div>:<>
-            <table><thead><tr><th>{t('Visitor|Visitante')}</th><th>{t('Current page|Página actual')}</th><th>{t('Last seen|Última señal')}</th></tr></thead>
+            <table><thead><tr><th>{t('Visitor|Visitante')}</th><th className="locationColumn">{t('Location|Ubicación')}</th><th>{t('Current page|Página actual')}</th><th>{t('Last seen|Última señal')}</th></tr></thead>
               <tbody>{report.rows.map(row=>{
                 const [Icon,label]=devices[row.device]
                 return <tr key={row.id}>
                   <td><div className="row"><i className="badge blue"><Icon size={17}/></i><div><b>#{row.id.toUpperCase()}</b><small>{t(label)} · {row.language}</small></div></div></td>
+                  <td className="locationColumn">{locationLabel(row.location)}</td>
                   <td>{t(publicPages[row.page])}</td>
                   <td><time dateTime={new Date(row.seenAt).toISOString()}>{clock.format(row.seenAt)}</time></td>
                 </tr>
@@ -108,7 +121,7 @@ export function Visitors({t,header}:{t:(label:string)=>string,header:(descriptio
           </div>)}
         </section>}
       </div>
-      <small>{t('Each browser counts once. Times are in Tijuana local time. Refreshes every 10 seconds.|Cada navegador cuenta una sola vez. Horario de Tijuana. Se actualiza cada 10 segundos.')}</small>
+      <small>{t('Each browser counts once. Locations are approximate. Times are local to Tijuana. Refreshes every 10 seconds.|Cada navegador cuenta una sola vez. Las ubicaciones son aproximadas. Horario de Tijuana. Se actualiza cada 10 segundos.')}</small>
     </>}
   </>
 }
