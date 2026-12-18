@@ -5,6 +5,9 @@ import {es as spanish,enUS} from 'date-fns/locale'
 import {Income} from './income'
 import {draftFor} from './outreach.mjs'
 import {Discovery} from './leads'
+import {Review,type Tab as ReviewTab} from './review'
+import {NextSteps} from './next'
+import {queue,ready} from './suggest.mjs'
 import {Calculator,UserRoundSearch,LogOut,LockKeyhole,LayoutDashboard, UsersRound, Kanban, FolderClosed, Wallet, Layers3, CalendarDays, ListChecks, Map, Clapperboard, ScanLine, Settings2, PanelLeft, Search, Bell, Globe2, ChevronDown, Plus, X, Check, ChevronRight, Pencil, CircleDollarSign, RefreshCw, ContactRound, Target, Clock3, Download, MoreHorizontal, Send, ClipboardList, CircleCheck, AlertCircle, FileText, UserRoundPlus, BriefcaseBusiness, Timer, type LucideIcon} from 'lucide-react'
 import {serviceLabels} from './portfolio'
 import {Chart,money} from './chart'
@@ -12,13 +15,13 @@ import {Editor,names,type Edit} from './editor'
 import {metrics,ids,stages,training,type Data,type Key,type Row,total,usd} from './plan'
 
 const pages=[
- ['overview','Overview|Resumen',LayoutDashboard],['people','Clients|Clientes',UsersRound],['leads','Sales pipeline|Ventas',Kanban],['prospects','Lead generation|Prospección',UserRoundSearch],['projects','Projects|Proyectos',FolderClosed],['payments','Finances|Finanzas',Wallet],['income','Income calculator|Calculadora',Calculator],['services','Services|Servicios',Layers3],
+ ['overview','Overview|Resumen',LayoutDashboard],['people','Clients|Clientes',UsersRound],['leads','Sales pipeline|Ventas',Kanban],['prospects','Lead generation|Prospección',UserRoundSearch],['outreach','Outreach|Mensajes',Send],['projects','Projects|Proyectos',FolderClosed],['payments','Finances|Finanzas',Wallet],['income','Income calculator|Calculadora',Calculator],['services','Services|Servicios',Layers3],
  ['tasks','Tasks|Tareas',ListChecks],['hours','Weekly schedule|Agenda semanal',CalendarDays],['ideas','Content|Contenido',Clapperboard],['goals','Roadmap|Plan anual',Map],['jobs','AI Estimator|Estimador IA',ScanLine],
 ] as const
 type Page=typeof pages[number][0]
 type WindowName='search'|'inbox'|'quick'|'month'|'options'|'mix'|''
 const titles:Partial<Record<Page,string>>={
-  people:'Client directory|Directorio de clientes',leads:'Sales pipeline|Seguimiento de ventas',payments:'Finances|Finanzas',services:'Service catalog|Catálogo de servicios',goals:'2027 roadmap|Plan de 2027',ideas:'Content planner|Plan de contenido',jobs:'AI Estimator|Estimador con IA'
+  people:'Client directory|Directorio de clientes',leads:'Sales pipeline|Seguimiento de ventas',payments:'Finances|Finanzas',services:'Service catalog|Catálogo de servicios',goals:'2027 roadmap|Plan de 2027',outreach:'Outreach queue|Mensajes por enviar',ideas:'Content planner|Plan de contenido',jobs:'AI Estimator|Estimador con IA'
 }
 const quick:[Key,string,LucideIcon,string?][]=[
  ['people','Lead|Prospecto',UserRoundPlus],['people','Client|Cliente',UsersRound,'won'],['payments','Payment|Pago',CircleDollarSign],['tasks','Task|Tarea',ListChecks],['projects','Project|Proyecto',BriefcaseBusiness],['touches','Outreach|Contacto de ventas',Send],['hours','Time entry|Registro de tiempo',Timer],['ideas','Content idea|Idea de contenido',Clapperboard],['jobs','Estimate|Presupuesto',ScanLine]
@@ -52,6 +55,8 @@ export default function Dashboard({start,day,hour,revision,capacity,signOut,chan
  const [mix,changeMix]=useState([5,6,3,1])
  const [week,setWeek]=useState(0)
  const [conflict,setConflict]=useState(false)
+ const [reviewStart,setReviewStart]=useState<{tab:ReviewTab,id?:string}>({tab:'ready'})
+ const [preset,setPreset]=useState('')
  const [error,setError]=useState('')
  const notice=useRef<ReturnType<typeof setTimeout>|null>(null)
  const t=(str:string='')=>{const [en,spa]=str.split('|');return es&&spa?spa:en}
@@ -122,7 +127,10 @@ export default function Dashboard({start,day,hour,revision,capacity,signOut,chan
    return ()=>{active=false;window.clearInterval(id);window.removeEventListener('focus',refresh)}
  },[isModal,busy,conflict])
  const close=()=>{if(!busy){edit(null);open('');setError('')}}
- const go=(p:Page)=>{close();drawer(false);setTab('all');setFilter('');setWeek(0);setPage(p);location.hash=p;window.scrollTo(0,0)}
+ const go=(p:Page,start=''):void=>{close();drawer(false);setTab('all');setFilter('');setWeek(0);setPreset(start);setPage(p);location.hash=p;window.scrollTo(0,0)}
+ const openReview=(tab:ReviewTab,id?:string)=>{setReviewStart({tab,id});go('outreach')}
+ const act=(target:string,person?:string)=>target.startsWith('review:')?openReview(target.slice(7) as ReviewTab,person):go('prospects',target.slice(10))
+ const waiting=queue(data,day).filter(x=>ready(x)||x.kind==='followup').length
  const notify=(message:string)=>{setStatus(message);if(notice.current)clearTimeout(notice.current);notice.current=setTimeout(()=>setStatus(''),2400)}
  const setMonth=(id:string)=>{select(id);open('');sessionStorage.setItem('kc-reporting-month',id)}
  const show=(key:Key,row:Row={})=>{
@@ -138,6 +146,22 @@ export default function Dashboard({start,day,hour,revision,capacity,signOut,chan
   }
   open('');drawer(false);setError('');edit({key,row:{...(row.id?{}:defaults[key]),...row,...(key==='projects'&&!row.currency?{currency:'USD'}:{})}})
  }
+ // One revision-checked write for every change, including multi-record updates.
+ async function write(next:Data,message:string){
+  if(busy)return false
+  setBusy(true);setError('')
+  try{
+   const res=await fetch('/api/records',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({version:version.current,data:next})})
+   if(res.status===401){window.dispatchEvent(new Event('kc-expired'));return false}
+   if(res.status===409){setConflict(true);return false}
+   if(!res.ok)throw Error(String(res.status))
+   const saved=await res.json() as {version:number}
+   version.current=saved.version;setData(next)
+   notify(message)
+   return true
+  }catch(e){setError(t(String(e).includes('413')?'Storage limit reached. Export your data in Settings.|Almacenamiento lleno. Exporta tus datos en Configuración.':'Could not save. Check your connection and try again.|No se pudo guardar. Revisa la conexión e intenta de nuevo.'));return false}
+  finally{setBusy(false)}
+ }
  async function save(key:Key,item:Row,remove=false,batch?:Row[]){
   if(busy)return
   const r:Row={...item,id:item.id||crypto.randomUUID()}
@@ -149,19 +173,10 @@ export default function Dashboard({start,day,hour,revision,capacity,signOut,chan
   if(key==='touches'&&!remove){
    next.people=data.people.map(p=>p.id!==item.person?p:{...p,stage:p.stage==='lead'?'contact':p.stage,date:item.next||((p.date||'')<=item.date?'':p.date)})
   }
-  setBusy(true);setError('')
-  try{
-   const res=await fetch('/api/records',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({version:version.current,data:next})})
-   if(res.status===401){window.dispatchEvent(new Event('kc-expired'));return}
-   if(res.status===409){setConflict(true);return}
-   if(!res.ok)throw Error(String(res.status))
-   const saved=await res.json() as {version:number}
-   version.current=saved.version;setData(next);edit(null);open('')
-   if(key==='payments'&&item.status==='paid'&&!remove)setMonth(item.date.slice(0,7))
-   if(!item.id){setFilter('');setTab('all')}
-   notify(batch?batch.length+t(' added to pipeline| agregados a ventas'):t(remove?'Record deleted|Registro eliminado':'Changes saved|Cambios guardados'))
-  }catch(e){setError(t(String(e).includes('413')?'Storage limit reached. Export your data in Settings.|Almacenamiento lleno. Exporta tus datos en Configuración.':'Could not save. Check your connection and try again.|No se pudo guardar. Revisa la conexión e intenta de nuevo.'))}
-  finally{setBusy(false)}
+  if(!await write(next,batch?batch.length+t(' added to pipeline| agregados a ventas'):t(remove?'Record deleted|Registro eliminado':'Changes saved|Cambios guardados')))return
+  edit(null);open('')
+  if(key==='payments'&&item.status==='paid'&&!remove)setMonth(item.date.slice(0,7))
+  if(!item.id){setFilter('');setTab('all')}
  }
  function toggleTask(r:Row){
    if(r.id==='start1'&&!r.done&&due.some(a=>a.id==='balance')){
@@ -169,7 +184,7 @@ export default function Dashboard({start,day,hour,revision,capacity,signOut,chan
    }
    save('tasks',{...r,done:r.done?'':'yes'})
  }
- const nav=(a:number,b:number)=><>{pages.slice(a,b).map(([id,label,Icon])=><a key={id} className={'nav '+(page===id?'active':'')} title={t(label)} href={'#'+id} onClick={e=>{e.preventDefault();go(id)}}><Icon/><span>{t(label)}</span>{id==='tasks'&&data.tasks.some(i=>!i.done)&&<small>{data.tasks.filter(i=>!i.done).length}</small>}</a>)}</>
+ const nav=(a:number,b:number)=><>{pages.slice(a,b).map(([id,label,Icon])=><a key={id} className={'nav '+(page===id?'active':'')} title={t(label)} href={'#'+id} onClick={e=>{e.preventDefault();go(id)}}><Icon/><span>{t(label)}</span>{id==='tasks'&&data.tasks.some(i=>!i.done)&&<small>{data.tasks.filter(i=>!i.done).length}</small>}{id==='outreach'&&waiting>0&&<small>{waiting}</small>}</a>)}</>
  const monthButton=<button className="btn month" onClick={()=>open('month')}><CalendarDays/><span>{periodLabel()}</span><ChevronDown size={14}/></button>
  const add=(key:Key,row:Row={},label?:string)=><button className="btn primary" onClick={()=>show(key,row)}><Plus/>{label?t(label):t('Add |Agregar ')+t(names[key]).toLowerCase()}</button>
  const link=(p:Page,label='View all|Ver todo')=><button className="textLink" onClick={()=>go(p)}>{t(label)}</button>
@@ -213,11 +228,12 @@ export default function Dashboard({start,day,hour,revision,capacity,signOut,chan
     <span>{t(r.market)||'—'}</span>
     <span>{isClient?(service(r.plan)||'—'):<Tag color={['blue','purple','orange','cyan','green','gray'][ids.findIndex(k=>r.stage===k)]}>{t(stages[ids.findIndex(k=>k===r.stage)])}</Tag>}</span>
     <span>{isClient?(r.plan?money(usd(r)):'—'):date(r.date)}</span>
-    {mini?<button aria-label={t('Edit|Editar')} className="icon" onClick={()=>show('people',r)}><MoreHorizontal/></button>:isClient?<button className="textLink" onClick={()=>show('payments',{person:r.id,kind:r.plan?'plan':'project',name:company(r.id)+(r.plan?' · '+service(r.plan):''),...(r.plan?{currency:r.currency,amount:r.amount,equivalent:r.equivalent||''}:{})})}>{t('Log payment|Registrar pago')}</button>:<div className="leadLinks">{!['won','lost'].includes(r.stage)&&<button className="textLink" onClick={()=>show('people',r)}>{t('Draft|Mensaje')} · {draftFor(r).language}</button>}<button className="textLink" onClick={()=>show('touches',{person:r.id})}>{t('Log contact|Registrar contacto')}</button></div>}
+    {mini?<button aria-label={t('Edit|Editar')} className="icon" onClick={()=>show('people',r)}><MoreHorizontal/></button>:isClient?<button className="textLink" onClick={()=>show('payments',{person:r.id,kind:r.plan?'plan':'project',name:company(r.id)+(r.plan?' · '+service(r.plan):''),...(r.plan?{currency:r.currency,amount:r.amount,equivalent:r.equivalent||''}:{})})}>{t('Log payment|Registrar pago')}</button>:<div className="leadLinks">{!['won','lost'].includes(r.stage)&&<button className="textLink" onClick={()=>openReview('all',r.id)}>{t('Review draft|Revisar mensaje')} · {draftFor(r).language}</button>}<button className="textLink" onClick={()=>show('touches',{person:r.id})}>{t('Log contact|Registrar contacto')}</button></div>}
    </div>)}
    {!list.length&&empty()}
   </div>
  }
+ const steps=<NextSteps data={data} day={day} weekStart={weekDay(0)} weekEnd={weekDay(6)} t={t} act={act}/>
  const overview=<>
    <section className="hero">
      <div className="todayDate">{date(day,es?"EEEE d 'de' MMMM, yyyy":"EEEE, MMMM d, yyyy")}</div>
@@ -225,6 +241,7 @@ export default function Dashboard({start,day,hour,revision,capacity,signOut,chan
      <div className="row"><button className="btn primary" onClick={()=>open('quick')}><Plus/>{t('Quick add|Agregar')}</button>{monthButton}</div>
    </section>
    {stats()}
+   {steps}
    <div className="two"><Chart es={es} data={data} period={period} select={setMonth}/>{firstTasks}</div>
    <div className="two"><section className="card pad">
      <div className="between"><h2>{t('Sales pipeline|Ventas')}</h2>{link('leads')}</div>
@@ -254,7 +271,11 @@ export default function Dashboard({start,day,hour,revision,capacity,signOut,chan
    case 'overview':return overview
    case 'prospects':return <>
     {header('Find local businesses that need a first website or a major update.|Encuentra negocios locales que necesitan su primer sitio o una renovación.',<button className="btn" onClick={()=>go('leads')}><UsersRound/>{t('Sales pipeline|Ventas')}</button>)}
-    <Discovery t={t} busy={busy} people={data.people} edit={r=>show('people',r)} add={rows=>{if(rows.length)save('people',rows[0],false,rows)}}/>
+    <Discovery t={t} busy={busy} people={data.people} preset={preset} edit={r=>show('people',r)} add={rows=>{if(rows.length)save('people',rows[0],false,rows)}}/>
+   </>
+   case 'outreach':return <>
+    {header('Work through drafts and follow-ups one at a time. Send each message yourself, then mark it sent to log the contact and schedule the next follow-up.|Revisa borradores y seguimientos uno por uno. Envía cada mensaje tú mismo y márcalo como enviado para registrar el contacto y programar el siguiente seguimiento.',<button className="btn" onClick={()=>go('prospects','best')}><UserRoundSearch/>{t('Find prospects|Buscar prospectos')}</button>)}
+    <Review data={data} day={day} t={t} busy={busy} date={date} start={reviewStart} commit={write} edit={r=>show('people',r)}/>
    </>
    case 'income':return <>
     {header('Plan monthly income in USD using actual payments or a custom sales mix.|Calcula tus ingresos en USD con los pagos recibidos o las ventas proyectadas.',monthButton)}
@@ -270,13 +291,14 @@ export default function Dashboard({start,day,hour,revision,capacity,signOut,chan
     {panel('Monthly plans|Planes mensuales',<div className="rateList">{data.services.slice(3).map(s=><button key={s.id} onClick={()=>show('services',s)}><b>{s.name}</b><span>{plans.filter(r=>r.plan===s.id).length} {t("active|activos")}</span><b>{money(total(plans.filter(r=>r.plan===s.id)))}</b></button>)}</div>,link('services','Edit plans|Editar planes'))}
     </>
    case 'leads':return <>
-    {header('Track outreach in San Diego and Tijuana.|Registra tus contactos en San Diego y Tijuana.',<><button className="btn" onClick={()=>show('touches')}><Send/>{t("Log contact|Registrar contacto")}</button>{add('people',{},'Add lead|Agregar prospecto')}</>)}
+    {header('Track outreach in San Diego and Tijuana.|Registra tus contactos en San Diego y Tijuana.',<><button className="btn" onClick={()=>openReview('ready')}><Send/>{t('Outreach queue|Mensajes por enviar')}{waiting>0&&' ('+waiting+')'}</button><button className="btn" onClick={()=>show('touches')}><ClipboardList/>{t("Log contact|Registrar contacto")}</button>{add('people',{},'Add lead|Agregar prospecto')}</>)}
     <button className="textLink calcLink" onClick={()=>go('prospects')}><UserRoundSearch/>{t('Find local prospects|Buscar prospectos locales')}</button>
     <div className="three">
     {miniStat('Open leads|Prospectos abiertos',leads.length+' / '+prefs.prospects,'Prospecting goal|Meta de prospección')}
     {miniStat('Contacted this week|Contactados esta semana',touched+' / '+prefs.weekly,date(weekDay(0))+' – '+date(weekDay(6)))}
     {miniStat('Follow-ups due|Seguimientos pendientes',String(followups.length))}
     </div>
+    {steps}
     <section className="card pad">
     {tabs([['all','Open|Abiertos'],['coast','Lead generation|Prospección'],['website',t('Website|Sitio web')+' ('+website.length+')'],['due','Due|Pendientes'],['contact','Contacted|Contactados'],['qualified','Qualified|Calificados'],['proposal','Proposals|Propuestas'],['lost','Closed|Cerrados'],['history','Activity|Actividad']])}
     {tab==='history'?records('touches',data.touches.filter(r=>matches(r)).sort(sortByDate),r=>join(r.channel,r.owner,r.notes),r=>date(r.date,'MMM d, yyyy')):personTable((tab==='coast'?data.people.filter(p=>p.source==='coast'||p.source==='discovery'):tab==='website'?website:tab==='due'?followups:tab==='all'?leads:data.people.filter(r=>r.stage===tab)).filter(r=>matches(r)))}
@@ -419,9 +441,9 @@ export default function Dashboard({start,day,hour,revision,capacity,signOut,chan
    <aside>
     <a href="#overview" onClick={e=>{e.preventDefault();go('overview')}} className="brand"><img src="/panel/favicon.svg" alt="KC"/><span>KC Digital</span></a>
     <nav>
-     <h3>{t('Workspace|Espacio')}</h3>{nav(0,8)}
-     <h3>{t('Planning|Planeación')}</h3>{nav(8,12)}
-     <h3>{t('Product lab|Laboratorio')}</h3>{nav(12,13)}
+     <h3>{t('Workspace|Espacio')}</h3>{nav(0,9)}
+     <h3>{t('Planning|Planeación')}</h3>{nav(9,13)}
+     <h3>{t('Product lab|Laboratorio')}</h3>{nav(13,14)}
     </nav>
     <div className="footnav">
      <button className="nav" title={t('Settings|Configuración')} onClick={()=>{drawer(false);open('options')}}><Settings2/><span>{t('Settings|Configuración')}</span></button>

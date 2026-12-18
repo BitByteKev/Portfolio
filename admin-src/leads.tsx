@@ -1,7 +1,8 @@
 import {useEffect,useState,useMemo} from 'react'
 import {Draft,type Message} from './draft'
 import {asLead,draftFor,draftFields} from './outreach.mjs'
-import {MessageSquareText,Search,MapPin,Check,Plus,Mail,Phone,Globe2,LoaderCircle,Download} from 'lucide-react'
+import {MessageSquareText,Search,MapPin,Check,Plus,Mail,Phone,Globe2,LoaderCircle,Download,Ban,Zap,Undo2} from 'lucide-react'
+import {Triage} from './triage'
 import {Verification,Scan,evidence,label,stamp,check,mapsLink,outcome,type Automation,type Business} from './verification'
 import {type Row} from './plan'
 const clean=(str='')=>str.toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g,'')
@@ -11,9 +12,23 @@ function url(s:string){
 }
 function identity(p:Row){return [p.directoryId||p._id,clean(p.name),p.email?.toLowerCase(),p.phone?.replace(/\D/g,'').slice(-10)].map((s,i)=>s?(i+':'+s):'').filter(Boolean)}
 type Results={automation:Automation,items:Business[],counts:{_id:string,count:number}[],categories:string[],total:number,available:number,page:number,size:number}
-const empty={market:'',category:'',focus:'',contact:'',radius:'',q:'',sort:'rank'}
-export function Discovery({people,t,add,busy,edit}:{people:Row[],t:(s:string)=>string,add:(a:Row[])=>void,busy:boolean,edit:(r:Row)=>void}){
- const [filters,setFilters]=useState(()=>new URLSearchParams(location.search).get('focus')==='redesign'?{...empty,focus:'redesign'}:empty)
+const empty={market:'',category:'',focus:'',strength:'',contact:'',radius:'',q:'',sort:'rank'}
+// One-click starting points. Counts come from the directory, across both markets.
+const presets:[string,string,Partial<typeof empty>][]=[
+ ['best','Best bets: strong evidence + email|Mejores: indicios fuertes + correo',{focus:'redesign',strength:'strong',contact:'email'}],
+ ['outdatedPhone','Outdated sites with a phone|Sitios desactualizados con teléfono',{focus:'redesign',contact:'phone'}],
+ ['missingPhone','No site detected, with a phone|Sin sitio, con teléfono',{focus:'missing',contact:'phone'}],
+ ['fresh','Checked this week|Revisados esta semana',{focus:'new'}]
+]
+const presetFilters=(id:string)=>({...empty,...presets.find(p=>p[0]===id)?.[2]})
+const same=(a:typeof empty,b:typeof empty)=>(Object.keys(empty) as (keyof typeof empty)[]).every(k=>k==='market'||k==='sort'||a[k]===b[k])
+export function Discovery({people,t,add,busy,edit,preset=''}:{people:Row[],t:(s:string)=>string,add:(a:Row[])=>void,busy:boolean,edit:(r:Row)=>void,preset?:string}){
+ const [filters,setFilters]=useState(()=>preset?presetFilters(preset):new URLSearchParams(location.search).get('focus')==='redesign'?{...empty,focus:'redesign'}:empty)
+ const [hidden,hide]=useState<Set<string>>(()=>new Set())
+ const [undo,setUndo]=useState<Business>()
+ const [triage,setTriage]=useState(false)
+ const [skipped,setSkipped]=useState<string[]>([])
+ const [pending,setPending]=useState(0)
  const [page,setPage]=useState(0)
  const [results,setResults]=useState<Results>()
  const [loading,setLoading]=useState(true)
@@ -52,11 +67,25 @@ export function Discovery({people,t,add,busy,edit}:{people:Row[],t:(s:string)=>s
   }catch{error(t('Site check failed. Try again.|Falló la consulta. Reintenta.'))}
   finally{inspect('')}
  }
+ // Not a fit: the directory keeps the record but leaves it out of every future list and scan.
+ async function dismiss(row:Business){
+  error('');notify('')
+  hide(h=>new Set(h).add(row._id));pick(a=>a.filter(v=>v._id!==row._id));setUndo(row);setPending(n=>n+1)
+  try{await check(row,'dismiss')}
+  catch{hide(h=>{const n=new Set(h);n.delete(row._id);return n});setUndo(undefined);error(t('Could not hide |No se pudo ocultar ')+row.name+t('. Try again.|. Reintenta.'))}
+  finally{setPending(n=>n-1)}
+ }
+ async function restore(row:Business){
+  setUndo(undefined)
+  try{await check(row,'restore');hide(h=>{const n=new Set(h);n.delete(row._id);return n});refresh()}
+  catch{error(t('Could not restore |No se pudo restaurar ')+row.name)}
+ }
  const [expanded,expand]=useState('')
  function change(key:string,value:string){
    notify('');error('')
    const next={...filters,[key]:value}
    if(key==='market'){next.radius='';if(next.sort==='near')next.sort='rank'}
+   if(key==='focus'&&value!=='redesign')next.strength=''
    setPage(0);setFilters(next)
  }
  useEffect(()=>{
@@ -101,7 +130,7 @@ export function Discovery({people,t,add,busy,edit}:{people:Row[],t:(s:string)=>s
  }
  function csv(){
   const safe=(v:string)=>'"'+(/^\s*[=+@\-\t\r]/.test(v)?"'":'')+v.replaceAll('"','""')+'"'
-  const rows=selected.length?selected:results?.items||[]
+  const rows=selected.length?selected:visible
   const cols=['name','market','category','phone','email','website','address','sourceId','sourceRelease','providers','checkType','qualifiedAt','siteHealth','auditStrength','signals','outreachLanguage','outreachSubject','outreachBody']
   const text=[cols.join(','),...rows.map(item=>{
     const row:Row={...item,auditStrength:item.audit?.strength||'',signals:item.audit?label(item.audit,t):'',...draftFields(message(item))}
@@ -112,10 +141,33 @@ export function Discovery({people,t,add,busy,edit}:{people:Row[],t:(s:string)=>s
   setTimeout(()=>URL.revokeObjectURL(a.href),5000)
  }
  const marketCount=(label:string)=>results?.counts.find(r=>r._id===label)?.count||0
- const field=(k:keyof typeof filters,opts:string[][],title:string)=><select aria-label={t(title)} value={filters[k]} onChange={e=>change(k,e.target.value)}>{opts.map(([v,label])=><option key={v} value={v}>{t(label)}</option>)}</select>
+ const visible=(results?.items||[]).filter(r=>!hidden.has(r._id))
+ // Triage always shows the first business on this page that is not in the CRM, hidden or skipped.
+ const queue=visible.filter(r=>!match(r)&&!skipped.includes(r._id))
  const pages=Math.ceil((results?.total||0)/12)
+ // Hidden businesses leave the server's pages, which shifts later results forward. Once
+ // the hides are saved, reload this page to pick those up before moving to the next one.
+ const shifted=(results?.items||[]).some(r=>hidden.has(r._id))
+ const atEnd=triage&&!loading&&!failed&&!pending&&!queue.length
+ useEffect(()=>{
+   if(!atEnd)return
+   if(shifted){setLoading(true);refresh()}
+   else if(page+1<pages){setLoading(true);setPage(page+1)}
+ },[atEnd,shifted,page,pages])
+ const last=skipped[skipped.length-1]
+ const undoNotice=undo&&<small role="status" className="checkNotice undo">{t('Hidden from future results: |Oculto en futuras búsquedas: ')}{undo.name} <button className="textLink" onClick={()=>restore(undo)}><Undo2 size={14}/>{t('Undo|Deshacer')}</button></small>
+ const field=(k:keyof typeof filters,opts:string[][],title:string)=><select aria-label={t(title)} value={filters[k]} onChange={e=>change(k,e.target.value)}>{opts.map(([v,label])=><option key={v} value={v}>{t(label)}</option>)}</select>
  function move(n:number){setPage(n);expand('');document.querySelector('.discover')?.scrollIntoView({block:'start'})}
  return <>
+ {triage&&<Triage t={t} busy={busy} loading={loading||(!queue.length&&!!pending)} done={atEnd&&!shifted&&page+1>=pages}
+   item={queue[0]} position={(loading?'…':queue.length+t(' left on this page| pendientes en esta página'))+(pages>1?' · '+t('Page |Página ')+(page+1)+' / '+format(pages):'')}
+   draft={queue[0]&&message(queue[0])} setDraft={d=>queue[0]&&updateDrafts({...drafts,[queue[0]._id]:d})}
+   add={()=>{const r=queue[0];if(r){setUndo(undefined);request([r])}}}
+   skip={()=>{const r=queue[0];if(r){setSkipped([...skipped,r._id]);setUndo(undefined)}}}
+   back={last&&visible.some(r=>r._id===last)?()=>setSkipped(skipped.slice(0,-1)):undefined}
+   dismiss={()=>{const r=queue[0];if(r)dismiss(r)}}
+   close={()=>{setTriage(false);setSkipped([]);refresh()}}
+   notice={<>{undoNotice}{auditError&&<small className="error" role="alert">{auditError}</small>}</>}/>}
  {review&&<Verification row={review} t={t} close={changed=>{if(changed)pick(a=>a.filter(r=>r._id!==review._id));setReview(undefined);refresh()}}/>}
  <Scan t={t} job={results?.automation} refresh={refresh} focus={filters.focus} market={filters.market} category={filters.category}
    choose={focus=>{
@@ -125,10 +177,16 @@ export function Discovery({people,t,add,busy,edit}:{people:Row[],t:(s:string)=>s
  <section className="card discover pad">
    <div className="between"><h2>{t('Local businesses|Negocios locales')}</h2><button className="textLink" onClick={()=>{setFilters(empty);setPage(0)}}>{t('Clear filters|Quitar filtros')}</button></div>
    <div className="markets">{['','San Diego','Tijuana'].map(m=><button key={m} className={m===filters.market?'on':''} onClick={()=>change('market',m)}>{m?<MapPin/>:<Globe2/>}{m||t('All markets|Ambos mercados')} <b>{results?format(m?marketCount(m):results.available):'…'}</b></button>)}</div>
+   <div className="presets" role="group" aria-label={t('Quick filters|Filtros rápidos')}>{presets.map(([id,label])=>{
+     const on=same(filters,presetFilters(id))
+     return <button key={id} aria-pressed={on} onClick={()=>{setPage(0);expand('');notify('');error('');setFilters(on?{...empty,market:filters.market}:{...presetFilters(id),market:filters.market,radius:filters.radius})}}>
+       {id==='best'&&<Zap size={14}/>}{t(label)}{id==='best'&&results?.automation.counts?.best!=null&&<b>{format(results.automation.counts.best)}</b>}</button>})}
+   </div>
    <label className="filter tall"><Search/><input type="search" placeholder={t('Business, category, ZIP code or neighborhood…|Negocio, giro, código postal o colonia…')} value={filters.q} onChange={e=>change('q',e.target.value)}/></label>
    <div className="filters">
     {field('category',[['','All industries|Todos los sectores'],...(results?.categories||[]).map(c=>[c,c])],'Industry|Sector')}
     {field('focus',[['','All prospects|Todos los prospectos'],['directory','Needs review|Por revisar'],['missing','No site detected|Sin sitio detectado'],['redesign','Outdated sites|Sitios desactualizados'],['new','Checked in 7 days|Revisados en 7 días']],'Prospect type|Tipo de prospecto')}
+    {filters.focus==='redesign'&&field('strength',[['','All evidence|Todos los indicios'],['strong','Strong evidence only|Solo indicios fuertes']],'Evidence|Indicios')}
     {field('contact',[['','All contacts|Todos los contactos'],['email','Has email|Con correo'],['phone','Has phone|Con teléfono']],'Contact filter|Filtro de contacto')}
     {filters.market==='San Diego'&&field('radius',[['','All distances|Cualquier distancia'],['30','Within 30 mi|Hasta 30 mi'],['5','Within 5 mi|Hasta 5 mi'],['15','Within 15 mi|Hasta 15 mi']],'Distance from downtown San Diego|Distancia al centro de San Diego')}
     {field('sort',[['rank','Opportunities first|Oportunidades primero'],['new','Newest first|Más recientes'],['name','Business name|Nombre del negocio'],...(filters.market==='San Diego'?[['near','Nearest downtown|Cerca del centro']]:[])],'Sort|Ordenar')}
@@ -138,17 +196,19 @@ export function Discovery({people,t,add,busy,edit}:{people:Row[],t:(s:string)=>s
  <section className="card pad prospectList">
    <div className="between"><h2>{loading?t('Searching…|Buscando…'):format(results?.total||0)+t(' listings| registros')}</h2>
     <div className="row">
-     <button className="btn mini" onClick={csv} disabled={!selected.length&&(loading||failed||!results?.items.length)}><Download/> CSV</button>
+     <button className="btn mini" disabled={loading||failed||!queue.length} onClick={()=>{setTriage(true);setSkipped([]);error('');notify('')}}><Zap/>{t('Review one by one|Revisar uno por uno')}</button>
+     <button className="btn mini" onClick={csv} disabled={!selected.length&&(loading||failed||!visible.length)}><Download/> CSV</button>
      <button className="btn primary mini" disabled={busy||!!auditing||!selected.length} onClick={()=>request(selected)}><Plus/>{t('Add selected|Agregar selección')} ({selected.length})</button>
     </div>
    </div>
-   <div className="row pickLine"><button className="textLink" disabled={loading||failed||!results?.items.length} onClick={()=>pick([...selected,...(results?.items||[]).filter(r=>!match(r)&&!selected.some(p=>p._id===r._id))])}>{t('Select page|Seleccionar página')}</button>
+   <div className="row pickLine"><button className="textLink" disabled={loading||failed||!visible.length} onClick={()=>pick([...selected,...visible.filter(r=>!match(r)&&!selected.some(p=>p._id===r._id))])}>{t('Select page|Seleccionar página')}</button>
     {!!selected.length&&<button className="textLink" onClick={()=>pick([])}>{t('Deselect all|Limpiar selección')}</button>}
     <small>{t('Matched by name, email or phone|Coincidencias por nombre, teléfono o correo')}</small>
    </div>
    {checkNotice&&<small role="status" className="checkNotice">{checkNotice}</small>}
    {auditError&&<small className="error" role="alert">{auditError}</small>}
-   {loading?<div className="empty"><LoaderCircle className="spin"/></div>:failed?<div className="empty"><p>{t('Directory unavailable.|Directorio no disponible.')}</p><button className="btn" onClick={()=>setRetry(retry+1)}>{t('Retry|Reintentar')}</button></div>:!results?.items.length?<div className="empty">{t('No matches. Try another filter.|Sin resultados. Prueba otro filtro.')}</div>:results.items.map(r=>{
+   {undoNotice}
+   {loading?<div className="empty"><LoaderCircle className="spin"/></div>:failed?<div className="empty"><p>{t('Directory unavailable.|Directorio no disponible.')}</p><button className="btn" onClick={()=>setRetry(retry+1)}>{t('Retry|Reintentar')}</button></div>:!visible.length?<div className="empty">{t('No matches. Try another filter.|Sin resultados. Prueba otro filtro.')}</div>:visible.map(r=>{
      const existing=match(r),isOpen=expanded===r._id
      const site=url(r.website),audit=r.audit
      const unchecked=r.checkType==='directory'
@@ -191,6 +251,7 @@ export function Discovery({people,t,add,busy,edit}:{people:Row[],t:(s:string)=>s
           {maps&&<button className="btn mini" onClick={()=>setReview(r)}><MapPin/>{t('Check with Maps|Consultar en Maps')}</button>}
           <a target="_blank" rel="noreferrer" href={search}>{t('Google Search|Buscar en Google')}</a>
           <a target="_blank" rel="noreferrer" href={mapsLink(r)}>{t('Open Google Maps|Abrir Google Maps')}</a>
+          {!existing&&<button className="textLink notFit" onClick={()=>dismiss(r)}><Ban size={14}/>{t('Not a fit|No conviene')}</button>}
         </div>
         {!existing&&<Draft row={r} draft={draft} t={t} onChange={d=>updateDrafts({...drafts,[r._id]:d})}/>}
        </div>}

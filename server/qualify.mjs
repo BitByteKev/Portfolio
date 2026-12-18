@@ -164,3 +164,12 @@ export async function screenBatch(database,limit=64,check=checkDomains){
   return {attempted:groups.clear.length+groups.possible.length+groups.unknown.length,
     passed:groups.clear.length,unknown:groups.unknown.length}
 }
+
+// Not a fit: keep the record so feeds never re-add it, but leave it out of
+// results, scans and imports. Only a dismissed record can be restored.
+export async function setDismissed(rows,id,dismiss){
+  const result=dismiss
+    ?await rows.updateOne({_id:id,...prospectFilter()},{$set:{dismissed:true,dismissedAt:new Date().toISOString()}})
+    :await rows.updateOne({_id:id,dismissed:true},{$unset:{dismissed:1,dismissedAt:1}})
+  return result.matchedCount?{status:dismiss?'dismissed':'restored'}:null
+}
