@@ -20,9 +20,10 @@
     hero.style.setProperty('--site-count', projects.length);
     for (const project of projects) {
       const link = project.querySelector('.pcard-media');
-      const screen = document.createElement('div');
+      const screen = link.cloneNode(false);
       screen.className = 'preview';
       screen.hidden = true;
+      screen.setAttribute('aria-label', project.querySelector('.pcard-title').textContent);
       screen.dataset.host = new URL(link.href).hostname.replace(/^www\./, '');
       const screenshot = new Image();
       screenshot.alt = '';
@@ -38,7 +39,9 @@
     active = index;
     prompt.hidden = index > 0;
     number.textContent = index ? twoDigits(index) + ' / ' + twoDigits(projects.length) : '';
-    name.textContent = index ? projects[index - 1].querySelector('.pcard-title').textContent : '';
+    name.textContent = index ? screens[index].getAttribute('aria-label') : '';
+    if (index) name.href = screens[index].href;
+    else name.removeAttribute('href');
   }
 
   function render() {
