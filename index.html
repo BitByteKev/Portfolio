@@ -74,9 +74,9 @@
 
   <link rel="preload" href="assets/anton.ttf" as="font" type="font/ttf" crossorigin />
   <link rel="stylesheet" href="assets/navigation.css" />
-  <link rel="stylesheet" href="assets/studio.css?v=33b56de9" />
-  <script src="assets/translations.js" defer></script>
-  <script src="assets/studio.js" defer></script>
+  <link rel="stylesheet" href="assets/studio.css?v=showcase" />
+  <script src="assets/translations.js?v=showcase" defer></script>
+  <script src="assets/studio.js?v=showcase" defer></script>
   <!-- Google tag (gtag.js) -->
   <script async src="https://www.googletagmanager.com/gtag/js?id=G-J76WFEWYQ2"></script>
   <script>
@@ -107,20 +107,33 @@
   </header>
   <main id="top">
     <section id="hero">
-      <div class="wrap intro">
-        <div class="copy">
-          <p class="location">San Diego, CA</p>
-          <h1>Kevin<br><em>Cromley</em></h1>
-          <p class="role"><span data-i18n="studio.role">Web developer &amp; founder of</span> <strong>KC Digital</strong>.</p>
-          <div class="actions">
-            <a class="primary" href="#work"><span data-i18n="studio.work">View my work</span> ↓</a>
-            <a class="plain" href="#kevin"><span data-i18n="studio.more">About me</span> ↗</a>
+      <div class="studio-scene">
+        <div class="skyline" aria-hidden="true">
+          <img src="assets/studio-bay.webp" alt="" width="1922" height="818" fetchpriority="high" />
+        </div>
+        <div class="wrap intro">
+          <div class="copy">
+            <p class="location">San Diego, CA</p>
+            <h1>Kevin<br><em>Cromley</em></h1>
+            <p class="role"><span data-i18n="studio.role">Web developer &amp; founder of</span> <strong>KC Digital</strong>.</p>
+            <div class="actions">
+              <a class="primary" href="#work"><span data-i18n="studio.work">View my work</span> ↓</a>
+              <a class="plain" href="#kevin"><span data-i18n="studio.more">About me</span> ↗</a>
+            </div>
           </div>
+          <div class="desk" aria-hidden="true">
+            <img class="laptop" src="assets/studio-desk.webp" alt="" width="1536" height="1024" fetchpriority="high" />
+            <div class="display">
+              <img class="editor" src="assets/studio-code.svg" alt="" />
+              <img class="still" src="assets/sdhd-33b56de9.webp" alt="" />
+            </div>
+          </div>
+          <p class="scroll-cue mono" aria-hidden="true">
+            <span data-i18n="studio.scroll">Scroll to preview sites</span>
+            <span class="project-number"></span>
+            <span class="project-name"></span>
+          </p>
         </div>
-        <div class="art" aria-hidden="true">
-          <canvas></canvas>
-        </div>
-        <button class="motion" aria-label="Pause motion" hidden></button>
       </div>
     </section>
     <section class="wrap" id="work">

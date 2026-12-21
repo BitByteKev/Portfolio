@@ -32,10 +32,6 @@ p,figcaption{color:#c3c8c4;margin-bottom:14px}
 .project-image,.overflow-hidden{overflow:hidden;border-radius:12px}
 .project-card img{height:100%}
 #certificates img{object-fit:contain}
-@media(prefers-reduced-motion:no-preference){
-  .project-image img:not([src="assets/sdhd-33b56de9.webp"]){transition:transform .5s}
-  .portfolio-card:hover img:not([src="assets/sdhd-33b56de9.webp"]){transform:scale(1.04)}
-}
 blockquote{border-left:2px solid var(--green);padding-left:20px}
 .flex,.inline-flex{display:flex;gap:14px;align-items:center}
 .flex-wrap{flex-wrap:wrap}
@@ -55,16 +51,4 @@ article .grid p:last-child{margin:0}
 @media(max-width:680px){
   .grid:not(.grid-cols-2),#projects .grid,.grid[class*="sm:grid-cols-3"]{grid-template-columns:1fr;gap:28px}
   h1{overflow-wrap:anywhere}
-}
-@supports (animation-timeline:view()){
-  @media(prefers-reduced-motion:no-preference){
-    .project-image img:not([src="assets/sdhd-33b56de9.webp"]){
-      animation:project-pan linear both;
-      animation-timeline:view();
-    }
-    @keyframes project-pan{
-      from{transform:translateY(-4%) scale(1.09)}
-      to{transform:translateY(4%) scale(1.09)}
-    }
-  }
 }

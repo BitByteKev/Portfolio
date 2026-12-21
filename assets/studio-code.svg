@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 615" width="960" height="615">
+  <title>Source code for the San Diego Hauling &amp; Demo homepage</title>
+  <defs>
+    <linearGradient id="editor" x2="1" y2="1">
+      <stop stop-color="#071718"/>
+      <stop offset="1" stop-color="#080f13"/>
+    </linearGradient>
+    <style>
+      text { font: 24px Menlo, monospace; fill: #cee4e1 }
+      .tag { fill: #2ade99 }
+      .attr { fill: #a1d2ff }
+      .string { fill: #f3c386 }
+      .muted { fill: #63818a }
+    </style>
+  </defs>
+  <path fill="url(#editor)" d="M0 0h960v615H0z"/>
+  <path fill="#13272b" d="M0 0h960v54H0z"/>
+  <circle cx="34" cy="27" r="8" fill="#fa7668"/>
+  <circle cx="61" cy="27" r="8" fill="#f8c069"/>
+  <circle cx="88" cy="27" r="8" fill="#25ce81"/>
+  <path fill="#0b1d20" d="M128 0h236v54H128z"/>
+  <path stroke="#12e087" stroke-width="4" d="M128 2h236"/>
+  <text x="148" y="36"><tspan class="string">&lt;/&gt;</tspan> index.html</text>
+  <text x="390" y="36" class="muted"><tspan class="attr">#</tspan> styles.css</text>
+  <text x="628" y="36" class="muted"><tspan class="string">JS</tspan> script.js</text>
+  <path stroke="#2a3d40" stroke-width="2" d="M77 54v561M118 169v350M150 202v175"/>
+  <path fill="#123530" d="M78 352h882v36H78z"/>
+  <text x="52" y="105" class="muted" text-anchor="end">
+    <tspan>1</tspan><tspan x="52" dy="38">2</tspan><tspan x="52" dy="38">3</tspan><tspan x="52" dy="38">4</tspan><tspan x="52" dy="38">5</tspan><tspan x="52" dy="38">6</tspan><tspan x="52" dy="38">7</tspan><tspan x="52" dy="38" fill="#12e087">8</tspan><tspan x="52" dy="38">9</tspan><tspan x="52" dy="38">10</tspan><tspan x="52" dy="38">11</tspan><tspan x="52" dy="38">12</tspan><tspan x="52" dy="38">13</tspan>
+  </text>
+  <text x="106" y="105">
+    <tspan class="muted">&lt;!-- San Diego Hauling &amp; Demo --&gt;</tspan>
+    <tspan class="tag" x="106" dy="38">&lt;section <tspan class="attr">class</tspan>=<tspan class="string">"haul-story"</tspan>&gt;</tspan>
+    <tspan class="tag" x="138" dy="38">&lt;div <tspan class="attr">class</tspan>=<tspan class="string">"haul-stage"</tspan>&gt;</tspan>
+    <tspan class="tag" x="170" dy="38">&lt;div <tspan class="attr">class</tspan>=<tspan class="string">"skyline"</tspan>&gt;&lt;/div&gt;</tspan>
+    <tspan class="tag" x="170" dy="38">&lt;p <tspan class="attr">class</tspan>=<tspan class="string">"haul-line"</tspan>&gt;</tspan>
+    <tspan x="202" dy="38"><tspan class="tag">&lt;span&gt;</tspan>You point.<tspan class="tag">&lt;/span&gt;</tspan></tspan>
+    <tspan x="202" dy="38"><tspan class="tag">&lt;span&gt;</tspan>We haul.<tspan class="tag">&lt;/span&gt;</tspan></tspan>
+    <tspan x="202" dy="38"><tspan class="tag">&lt;span&gt;</tspan>It’s gone.<tspan class="tag">&lt;/span&gt;</tspan><tspan fill="#f0fff6">│</tspan></tspan>
+    <tspan class="tag" x="170" dy="38">&lt;/p&gt;</tspan>
+    <tspan class="tag" x="170" dy="38">&lt;img <tspan class="attr">src</tspan>=<tspan class="string">"assets/work-truck.webp"</tspan></tspan>
+    <tspan class="tag" x="242" dy="38"><tspan class="attr">class</tspan>=<tspan class="string">"pickup-truck"</tspan> <tspan class="attr">alt</tspan>=<tspan class="string">""</tspan>&gt;</tspan>
+    <tspan class="tag" x="138" dy="38">&lt;/div&gt;</tspan>
+    <tspan class="tag" x="106" dy="38">&lt;/section&gt;</tspan>
+  </text>
+</svg>

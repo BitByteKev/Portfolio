@@ -10,8 +10,7 @@ window.I18N = {
     "studio.more": "About me",
     "studio.all": "Full portfolio",
     "studio.tech": "Explore my IT projects",
-    "studio.pause": "Pause motion",
-    "studio.play": "Play motion",
+    "studio.scroll": "Scroll to preview sites",
 
     // Navigation
     "nav.home": "Home",
@@ -356,8 +355,7 @@ window.I18N = {
     "studio.more": "Sobre mí",
     "studio.all": "Portafolio completo",
     "studio.tech": "Ver mis proyectos de TI",
-    "studio.pause": "Pausar animación",
-    "studio.play": "Activar animación",
+    "studio.scroll": "Desplázate para ver los sitios",
 
     // Navigation
     "nav.home": "Inicio",
