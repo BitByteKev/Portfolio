@@ -1,5 +1,6 @@
 import {db} from '../server/db.mjs'
 import {fingerprint,ip,permitted} from '../server/security.mjs'
+import {issueToken,spamReason} from '../server/spam.mjs'
 
 const formspree = "https://formspree.io/f/mzdypqna";
 const services = new Set(["local-authority", "storefront", "custom-software", "website", "marketing", "it", "other"]);
@@ -46,6 +47,9 @@ function answer(req,status,language) {
 }
 
 async function handle(req){
+  if(req.method==="GET" && new URL(req.url).searchParams.has("token")){
+    try{return json(200,{token:issueToken()});}catch{return json(503,{ok:false});}
+  }
   if(req.method==="GET"){
     // No visitor data is exchanged by this readiness check.
     try{
@@ -73,6 +77,12 @@ async function handle(req){
     !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length>254 ||
     !services.has(project_type) || !timelines.has(timeline) ||
     !message || message.length>3500 || message.includes("\0"))return answer(req,422,language);
+  const spam=spamReason({token:field("_token"),name,message});
+  if(spam==="token")return answer(req,403,language);
+  if(spam){
+    console.log("Quote blocked as spam:",spam);
+    return answer(req,200,language);
+  }
   const quote={name,email,project_type,timeline,message,language};
   try{
     const result=await deliver(quote,req)
