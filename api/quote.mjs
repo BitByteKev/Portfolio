@@ -1,6 +1,7 @@
 import {db} from '../server/db.mjs'
 import {fingerprint,ip,permitted} from '../server/security.mjs'
 import {issueToken,spamReason} from '../server/spam.mjs'
+import {quoteSender} from '../shared/quote-sender.mjs'
 
 const formspree = "https://formspree.io/f/mzdypqna";
 const services = new Set(["local-authority", "storefront", "custom-software", "website", "marketing", "it", "other"]);
@@ -13,8 +14,11 @@ async function deliver(quote,req) {
   const workspaces=database.collection('workspaces')
   const now=new Date()
   const id='web-'+fingerprint(JSON.stringify([now.toISOString().slice(0,10),quote.name,quote.email.toLowerCase(),quote.project_type,quote.timeline,quote.message]))
-  const duplicate=()=>workspaces.findOne({_id:'kc',recent:id},{projection:{_id:1}})
-  if(await duplicate())return 'duplicate'
+  // A closed website report is the block list. Reopening or unflagging
+  // it removes the block. Check again atomically if a report races intake.
+  const reported={$elemMatch:{source:'portfolio',stage:'lost',spamSender:quoteSender(quote.email)}}
+  const suppressed=()=>workspaces.findOne({_id:'kc',$or:[{recent:id},{'data.people':reported}]},{projection:{_id:1}})
+  if(await suppressed())return 'suppressed'
   if(!await permitted(database,'quotes:'+ip(req),6,3600) ||
      !await permitted(database,'all-quotes',150,3600))return 'limited'
   const lead={
@@ -23,11 +27,11 @@ async function deliver(quote,req) {
     date:now.toLocaleDateString('sv-SE',{timeZone:'America/Tijuana'}),
     inquiry:quote.message,requestType:quote.project_type,timeline:quote.timeline
   }
-  const result=await workspaces.updateOne({_id:'kc',recent:{$ne:id},
+  const result=await workspaces.updateOne({_id:'kc',recent:{$ne:id},'data.people':{$not:reported},
     'data.people.4999':{$exists:false},$expr:{$lt:[{$bsonSize:'$data'},3300000]}},
     {$inc:{version:1},$push:{'data.people':{$each:[lead],$position:0},recent:{$each:[id],$slice:-3600}}})
   if(result.modifiedCount===1)return 'created'
-  return await duplicate()?'duplicate':'unavailable'
+  return await suppressed()?'suppressed':'unavailable'
 }
 
 function answer(req,status,language) {
@@ -86,7 +90,7 @@ async function handle(req){
   const quote={name,email,project_type,timeline,message,language};
   try{
     const result=await deliver(quote,req)
-    if(result==="duplicate")return answer(req,200,language);
+    if(result==="suppressed")return answer(req,200,language);
     if(result==="limited")return answer(req,429,language);
     if(result==="invalid")return answer(req,422,language);
     if(result!=="created")throw new Error("Unconfirmed delivery");

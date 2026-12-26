@@ -1,4 +1,5 @@
 import {plusDays} from './suggest.mjs'
+import {quoteSender} from '../shared/quote-sender.mjs'
 
 export const outreachChannels=[['Email','Email'],['WhatsApp','WhatsApp'],['Phone','Phone|Llamada'],['Social','Social|Redes'],['In person','In person|En persona']]
 export function channelLabel(value){
@@ -16,6 +17,11 @@ export function outcome(person){
   if(person.stage==='lost')return person.closedOutcome||'none'
   if(person.stage==='won')return 'won'
   return ['qualified','proposal'].includes(person.stage)?'qualified':'none'
+}
+
+export function markWebsiteSpam(person){
+  if(person.source!=='portfolio'||!person.email||person.stage==='won')return person
+  return {...person,stage:'lost',closedOutcome:outcome(person),date:'',spamSender:quoteSender(person.email)}
 }
 
 // A manual log may be a backdated introduction or work for an existing client.

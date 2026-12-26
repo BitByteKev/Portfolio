@@ -1,5 +1,5 @@
 "use client"
-import {contactType,dailyTarget,firstLogs,outcome,outreachChannels} from './conversions.mjs'
+import {contactType,dailyTarget,firstLogs,outcome,outreachChannels,markWebsiteSpam} from './conversions.mjs'
 import {evidence} from './verification'
 import {Draft} from './draft'
 import {ContentWriter} from './content'
@@ -41,6 +41,7 @@ export function Editor({edit,data,t,save,close,day,busy}:{edit:Edit,data:Data,t:
    const a={...r,[k]:value}
    if(key==='touches'&&(k==='person'||!r.id&&k==='date'))a.contactType=contactType(data,a)
    if(key==='people'){
+     if(k==='email'||(k==='stage'&&value!=='lost'))delete a.spamSender
      if(k==='stage'){
        if(value==='lost')a.closedOutcome=outcome(row)
        else delete a.closedOutcome
@@ -102,10 +103,10 @@ export function Editor({edit,data,t,save,close,day,busy}:{edit:Edit,data:Data,t:
     if(key==='people'&&r.plan&&r.end&&r.end<r.start){setError(t('End month must be on or after the start month.|Revisa el mes final.'));return}
     if(key==='people'&&r.plan&&r.stage!=='won'&&!r.end){setError(t('Set a last billing month or remove the plan before moving this client.|Indica el último mes de cobro o quita el plan antes de mover al cliente.'));return}
     if(key==='hours'&&+r.amount>24){setError(t('Use 24 hours or less.|Ingresa 24 horas o menos.'));return}
-    if(key==='people'&&r.outreachLanguage&&!completeDraft(draftFor(r))){
+    if(key==='people'&&!r.spamSender&&r.outreachLanguage&&!completeDraft(draftFor(r))){
       setError(t('Complete the message or reset the draft.|Completa el mensaje o restablece el borrador.'));return
     }
-    save(key,r)
+    save(key,key==='people'&&r.spamSender?markWebsiteSpam(r):r)
  }
  return <form className={key==='ideas'?'ideaEditor':undefined} onSubmit={e=>{e.preventDefault();commit()}}>
    <h2>{!immutable?t(row.id?'Edit |Editar ':'Add |Agregar ')+t(type).toLowerCase():t(type)}</h2>
@@ -116,6 +117,11 @@ export function Editor({edit,data,t,save,close,day,busy}:{edit:Edit,data:Data,t:
         <strong>{t(serviceLabels[r.requestType])} · {t(timelineLabels[r.timeline])}</strong>
         <p dir="auto">{r.inquiry}</p>
         {r.email&&<a href={'mailto:'+encodeURIComponent(r.email).replace('%40','@')}>{r.email}</a>}
+        {r.email&&r.stage!=='won'&&<label className="checkLine">
+          <input type="checkbox" checked={!!r.spamSender} onChange={e=>set('spamSender',e.target.checked?r.email:'')}/>
+          {t('Mark as spam and block future inquiries from this address|Marcar como spam y bloquear futuras consultas de este correo')}
+        </label>}
+        {r.spamSender&&<small>{t('Save to close this inquiry and stop follow-ups. Clear the checkbox to allow this address again.|Guarda para cerrar esta consulta y detener los seguimientos. Desmarca la casilla para permitir este correo de nuevo.')}</small>}
       </section>}
       {(r.source==='coast'||r.source==='discovery')&&<section className="webQuote wide">
         <div className="between"><b>{r.source==='coast'?'Coast Prospect':t('Daily discovery|Prospección diaria')}</b><small>{r.sourceRelease}</small></div>
@@ -126,7 +132,7 @@ export function Editor({edit,data,t,save,close,day,busy}:{edit:Edit,data:Data,t:
         {/^https?:\/\//i.test(r.website)&&<a href={r.website} target="_blank" rel="noreferrer">{r.website}</a>}
         <small>{[r.sourceRelease&&'Overture Maps',r.providers,r.sourceId].filter(Boolean).join(' · ')}</small>
       </section>}
-      {r.name?.trim()&&!['won','lost'].includes(r.stage)&&<Draft row={r} draft={draftFor(r)} t={t} inCRM onPending={setWriting} onChange={d=>update(prev=>({...prev,...draftFields(d,prev)}))}/>}
+      {r.name?.trim()&&!r.spamSender&&!['won','lost'].includes(r.stage)&&<Draft row={r} draft={draftFor(r)} t={t} inCRM onPending={setWriting} onChange={d=>update(prev=>({...prev,...draftFields(d,prev)}))}/>}
       {title('Business name|Empresa')}
       {!r.directoryId&&r.source!=='portfolio'&&input('industry','Industry|Sector','text',false,true)}
       {select('stage','Stage|Etapa',ids.map((id,i)=>[id,stages[i]]),true)}
@@ -135,7 +141,7 @@ export function Editor({edit,data,t,save,close,day,busy}:{edit:Edit,data:Data,t:
       {input('contact','Contact name|Nombre de contacto')}{select('language','Language|Idioma',['EN','ES','EN + ES'])}
       {input('email','Email|Correo','email')}{input('phone','Phone or WhatsApp|Teléfono o WhatsApp','tel')}
       {r.email&&<label className="checkLine wide"><input type="checkbox" checked={undeliverable(r)} onChange={e=>set('bouncedEmail',e.target.checked?r.email:'')}/>{t('Email undeliverable|Correo no entregable')}</label>}
-      {owner}{date('Next follow-up|Próximo seguimiento')}
+      {owner}{!r.spamSender&&date('Next follow-up|Próximo seguimiento')}
       {select('service','Service interest|Servicio de interés',packages.map(s=>[s.id,s.name]),false,true)}
       {(r.stage==='won'||r.plan)&&<>
       {select('plan','Monthly plan|Plan mensual',plans.map(s=>[s.id,s.name]),false,true)}

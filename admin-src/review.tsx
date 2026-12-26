@@ -1,9 +1,9 @@
 import {useEffect,useMemo,useState} from 'react'
-import {Send,SkipForward,Mail,MailX,Phone,Globe2,Check,X,Pencil,Inbox,Keyboard,CalendarClock} from 'lucide-react'
+import {Send,SkipForward,Mail,MailX,Phone,Globe2,Check,X,Pencil,Inbox,Keyboard,CalendarClock,Ban} from 'lucide-react'
 import {Draft,type Message} from './draft'
 import {draftFor,draftFields,followupDraft,languageFor,completeDraft,undeliverable} from './outreach.mjs'
 import {queue,ready,followUpDate} from './suggest.mjs'
-import {channelLabel,outcome,outreachChannels} from './conversions.mjs'
+import {channelLabel,outcome,outreachChannels,markWebsiteSpam} from './conversions.mjs'
 import {evidence} from './verification'
 import {serviceLabels} from './portfolio'
 import {type Data,type Row} from './plan'
@@ -24,7 +24,7 @@ export function Review({data,day,t,busy,date,start,commit,edit}:Props){
  const [writing,setWriting]=useState(false)
  const [channel,setChannel]=useState<Record<string,string>>({})
  const [wait,setWait]=useState(4)
- const [drop,ask]=useState(false)
+ const [drop,ask]=useState<''|'close'|'spam'>('')
  const list=lists[tab]
  // A lead opened from another page stays visible even if it belongs to another tab.
  const pinned=current&&!list.some(x=>x.person.id===current)?all.find(x=>x.person.id===current):undefined
@@ -39,7 +39,7 @@ export function Review({data,day,t,busy,date,start,commit,edit}:Props){
  const saved=item?JSON.stringify(draftFor(item.person)):''
  const draft=item?(drafts[key]?.saved===saved?drafts[key].draft:make(item,item.person.outreachLanguage||languageFor(item.person))):undefined
  const via=item?channel[key]||defaultChannel(item.person):'Email'
- useEffect(()=>{ask(false)},[key])
+ useEffect(()=>{ask('')},[key])
  function go(step:number){
    const next=shown[Math.min(shown.length-1,Math.max(0,index+step))]
    if(next)setCurrent(next.person.id)
@@ -55,11 +55,13 @@ export function Review({data,day,t,busy,date,start,commit,edit}:Props){
      t('Logged · |Registrado · ')+p.name+(next?t(' · follow up | · seguimiento ')+date(next):''))
    if(ok)setCurrent(then)
  }
- async function lost(){
+ async function lost(action:'close'|'spam'){
    if(!item||busy)return
-   if(!drop){ask(true);return}
+   if(drop!==action){ask(action);return}
    const p=item.person,then=following()
-   const ok=await commit({...data,people:data.people.map(r=>r.id===p.id?{...p,stage:'lost',closedOutcome:outcome(p),date:''}:r)},t('Closed · |Cerrado · ')+p.name)
+   const closed=action==='spam'?markWebsiteSpam(p):{...p,stage:'lost',closedOutcome:outcome(p),date:''}
+   const ok=await commit({...data,people:data.people.map(r=>r.id===p.id?closed:r)},
+     action==='spam'?t('Marked as spam. Sender blocked.|Marcado como spam. Remitente bloqueado.'):t('Closed · |Cerrado · ')+p.name)
    if(ok)setCurrent(then)
  }
  async function keep(){
@@ -98,7 +100,9 @@ export function Review({data,day,t,busy,date,start,commit,edit}:Props){
    <div className="between reviewHead">
     <div><small>{index+1} / {shown.length}{pinned&&index===0?' · '+t('Selected|Seleccionado'):''}</small><h2>{item.person.name}</h2>
      <small>{[item.person.industry,item.person.market,item.person.contact].filter(Boolean).join(' · ')}</small></div>
-    <div className="row">{tag(item)}<button className="icon" aria-label={t('Edit lead|Editar prospecto')} title={t('Edit lead|Editar prospecto')} onClick={()=>edit(followup?item.person:{...item.person,...draftFields(draft,item.person)})}><Pencil size={16}/></button></div>
+    <div className="row">{tag(item)}
+     {item.person.source==='portfolio'&&item.person.email&&<button className={'btn mini'+(drop==='spam'?' delete':'')} disabled={busy} onClick={()=>lost('spam')} onBlur={()=>ask('')}><Ban/>{t(drop==='spam'?'Block this sender?|¿Bloquear remitente?':'Mark as spam|Marcar como spam')}</button>}
+     <button className="icon" aria-label={t('Edit lead|Editar prospecto')} title={t('Edit lead|Editar prospecto')} onClick={()=>edit(followup?item.person:{...item.person,...draftFields(draft,item.person)})}><Pencil size={16}/></button></div>
    </div>
    <div className="reach">
     {item.person.email&&(undeliverable(item.person)?<span className="bounced"><MailX size={14}/><s>{item.person.email}</s>{t('Undeliverable|No entregable')}</span>:
@@ -127,7 +131,7 @@ export function Review({data,day,t,busy,date,start,commit,edit}:Props){
     <label><span><CalendarClock size={14}/>{t('Follow up|Seguimiento')}</span><select value={wait} onChange={e=>setWait(+e.target.value)}>{waits.map(n=><option key={n} value={n}>{n?t('In |En ')+n+t(' days · | días · ')+date(followUpDate(day,n)):t('No follow-up|Sin seguimiento')}</option>)}</select></label>
    </div>
    <div className="sendActions">
-    <button className={'btn mini'+(drop?' delete':'')} disabled={busy} onClick={lost} onBlur={()=>ask(false)}><X/>{t(drop?'Close this lead?|¿Cerrar prospecto?':'Not a fit|No conviene')}</button>
+    <button className={'btn mini'+(drop==='close'?' delete':'')} disabled={busy} onClick={()=>lost('close')} onBlur={()=>ask('')}><X/>{t(drop==='close'?'Close this lead?|¿Cerrar prospecto?':'Not a fit|No conviene')}</button>
     {!followup&&<button className="btn mini" disabled={busy||writing||!completeDraft(draft)} onClick={keep}>{t('Save draft|Guardar borrador')}</button>}
     <span className="grow"/>
     <button className="btn" disabled={index>=shown.length-1} onClick={()=>go(1)}><SkipForward/>{t('Skip|Omitir')}</button>
