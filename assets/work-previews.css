@@ -1,0 +1,12 @@
+/* The homepage preview is the link. Portfolio links wrap the preview and text. */
+.portfolio-card > a.block{display:block;text-decoration:none}
+@media(hover:hover){
+  :is(.pcard-media,.project-image):hover{box-shadow:0 0 0 2px var(--green),0 12px 32px #12e08724}
+}
+@media(prefers-reduced-motion:no-preference){
+  .pcard-media,.project-image{transition:transform .35s cubic-bezier(.22,1,.36,1),box-shadow .25s}
+  .pcard-media:focus-visible,a:focus-visible .project-image{transform:scale(1.025)}
+}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+  :is(.pcard-media,.project-image):hover{transform:scale(1.025)}
+}
