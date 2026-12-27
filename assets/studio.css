@@ -134,8 +134,6 @@ blockquote{font-size:1.35rem;line-height:1.4}
 .finale{text-align:center;background:radial-gradient(ellipse at bottom,#063d27,transparent 70%)}
 .finale-actions{justify-content:center;margin:32px auto}
 .finale-name span{display:block}
-.direct-email{margin-bottom:10px}
-.site-foot{margin:80px auto 0;width:88%}
 @media(max-width:940px){
   html{--header-height:70px}
   .intro{padding-block:60px 90px}

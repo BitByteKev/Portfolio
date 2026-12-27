@@ -21,7 +21,6 @@
 .quote-privacy a span{text-decoration:underline;text-underline-offset:3px}
 .enquiry button[type="submit"]{background:var(--emerald);color:var(--ink);font-family:var(--mono);font-size:13px;letter-spacing:.08em;padding:17px 24px;border:1px solid var(--emerald);cursor:pointer}
 .enquiry button[type="submit"]:hover{background:var(--cream);border-color:var(--cream)}
-.contact-page>.site-foot{max-width:none;margin:0;padding:32px clamp(20px,4vw,56px);border-top:1px solid var(--line)}
 @media(max-width:760px){.contact-page .contact-main{grid-template-columns:1fr;padding-top:116px;gap:48px}.contact-intro h1{font-size:clamp(52px,11vw,76px)}.contact-lead{font-size:18px}.enquiry-heading h2{font-size:28px}}
 .brand-page.contact-page:has(.unified-header){padding-top:0}
 .contact-page .contact-main{padding-inline:var(--edge);max-width:none}
