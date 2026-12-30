@@ -1,0 +1,32 @@
+.pdf-preview {
+  display: block;
+  position: relative;
+  overflow: hidden;
+  border-radius: 12px;
+  cursor: zoom-in;
+}
+.pdf-preview::after {
+  content: "PDF ↗";
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  padding: 5px 10px;
+  border-radius: 20px;
+  background: var(--ink);
+  color: var(--cream);
+  font: 500 12px/1.4 "IBM Plex Mono", monospace;
+  border: 1px solid var(--green, var(--emerald));
+}
+/* Keep the badge clear of the CompTIA logo in the upper right. */
+.pdf-preview[href*="comptia-a-plus.pdf"]::after {
+  left: 8px;
+  right: auto;
+}
+.pdf-preview:focus-visible {
+  outline: 2px solid var(--green, var(--emerald));
+  outline-offset: 4px;
+}
+.pdf-preview:is(:hover, :focus-visible)::after {
+  background: var(--green, var(--emerald));
+  color: var(--ink);
+}

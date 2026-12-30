@@ -3,7 +3,6 @@
 // ============================================
 window.I18N = {
   en: {
-    "studio.resume": "Résumé",
     "studio.talk": "Let’s talk",
     "studio.role": "Web developer & founder of",
     "studio.work": "View my work",
@@ -18,7 +17,6 @@ window.I18N = {
     "nav.projects": "Projects",
     "nav.certificates": "Certificates",
     "nav.contact": "Contact",
-    "nav.resume": "Resume",
 
     // Hero (index)
     "hero.title": "Websites and IT for San Diego Home Services",
@@ -91,7 +89,9 @@ window.I18N = {
 
     // Certifications (index)
     "certs.heading": "Certifications",
-    "certs.download": "Download PDF",
+    "pdf.view": "View PDF",
+    "certs.aplus.view": "View CompTIA A+ PDF in a new tab",
+    "certs.gcs.view": "View Google Cybersecurity PDF in a new tab",
     "certs.subheading": "Industry credentials that back up the work.",
     "certs.aplus.title": "CompTIA A+",
     "certs.aplus.body": "Hardware, networking, operating systems, and IT support fundamentals.",
@@ -150,7 +150,7 @@ window.I18N = {
     "projects.winserver.title": "Windows Server 2025",
     "projects.winserver.body": "Full Windows Server 2025 deployment for SD Hauling & Demo. Set up Active Directory, user accounts, group policies, and remote desktop access for business operations.",
     "projects.jk.title": "Janny's Lenceria — React App",
-    "projects.jk.body": "Full e-commerce application built with React and Redux. Features product catalog, cart management, and checkout flow. Bilingual English/Spanish UI deployed for a real client.",
+    "projects.jk.body": "Full e-commerce application built with React and Redux. Features product catalog, cart management, and checkout flow. The interface is available in English and Spanish.",
 
     // Certificates page
     "certspg.heading": "My Certificates",
@@ -174,12 +174,6 @@ window.I18N = {
     "contact.message": "What would you like to achieve?",
     "contact.messagePh": "For example, we want homeowners to request an estimate from their phone.",
     "contact.send": "Request my quote",
-
-    // Resume page
-    "resume.heading": "Resume",
-    "resume.download": "Download Resume",
-    "resume.fallback": "Your browser can't display PDFs inline.",
-    "resume.fallbackLink": "Download the PDF here",
 
     // Case Study — SD Hauling & Demo
     "casestudy.pageTitle": "SD Hauling & Demo — Case Study | Kevin Cromley",
@@ -322,7 +316,6 @@ window.I18N = {
     "home.linkedin": "Connect on LinkedIn",
     "home.email": "Prefer email?",
     "home.portfolio": "PORTFOLIO",
-    "home.resume": "RESUME",
     "home.whatsapp": "Text Kevin on WhatsApp",
     "home.navigation": "Main navigation",
     "home.previews": "Selected project previews",
@@ -348,7 +341,6 @@ window.I18N = {
   },
 
   es: {
-    "studio.resume": "Currículum",
     "studio.talk": "Hablemos",
     "studio.role": "Desarrollador web y fundador de",
     "studio.work": "Ver proyectos",
@@ -363,7 +355,6 @@ window.I18N = {
     "nav.projects": "Proyectos",
     "nav.certificates": "Certificados",
     "nav.contact": "Contacto",
-    "nav.resume": "Currículum",
 
     // Hero (index)
     "hero.title": "Sitios Web e IT para Servicios del Hogar en San Diego",
@@ -436,7 +427,9 @@ window.I18N = {
 
     // Certifications (index)
     "certs.heading": "Certificaciones",
-    "certs.download": "Descargar PDF",
+    "pdf.view": "Ver PDF",
+    "certs.aplus.view": "Ver el PDF de CompTIA A+ en una pestaña nueva",
+    "certs.gcs.view": "Ver el PDF de Ciberseguridad de Google en una pestaña nueva",
     "certs.subheading": "Credenciales de la industria que respaldan el trabajo.",
     "certs.aplus.title": "CompTIA A+",
     "certs.aplus.body": "Hardware, redes, sistemas operativos y fundamentos de soporte de IT.",
@@ -495,7 +488,7 @@ window.I18N = {
     "projects.winserver.title": "Windows Server 2025",
     "projects.winserver.body": "Despliegue completo de Windows Server 2025 para SD Hauling & Demo. Configuración de Active Directory, cuentas de usuario, políticas de grupo y acceso de escritorio remoto para operaciones del negocio.",
     "projects.jk.title": "Lencería de Janny — App React",
-    "projects.jk.body": "Aplicación e-commerce completa construida con React y Redux. Incluye catálogo de productos, gestión de carrito y flujo de pago. Interfaz bilingüe inglés/español desplegada para un cliente real.",
+    "projects.jk.body": "Aplicación e-commerce completa construida con React y Redux. Incluye catálogo de productos, gestión de carrito y flujo de pago. La interfaz está disponible en inglés y español.",
 
     // Certificates page
     "certspg.heading": "Mis Certificados",
@@ -519,12 +512,6 @@ window.I18N = {
     "contact.message": "¿Qué te gustaría lograr?",
     "contact.messagePh": "Por ejemplo, queremos que los clientes pidan una cotización desde su teléfono.",
     "contact.send": "Solicitar mi cotización",
-
-    // Resume page
-    "resume.heading": "Currículum",
-    "resume.download": "Descargar Currículum",
-    "resume.fallback": "Tu navegador no puede mostrar PDFs en línea.",
-    "resume.fallbackLink": "Descarga el PDF aquí",
 
     // Case Study — SD Hauling & Demo
     "casestudy.pageTitle": "SD Hauling & Demo — Estudio de Caso | Kevin Cromley",
@@ -667,7 +654,6 @@ window.I18N = {
     "home.linkedin": "Conectar en LinkedIn",
     "home.email": "¿Prefieres el correo?",
     "home.portfolio": "PORTAFOLIO",
-    "home.resume": "CURRÍCULUM",
     "home.whatsapp": "Escribe a Kevin por WhatsApp",
     "home.navigation": "Navegación principal",
     "home.previews": "Vistas previas de los proyectos",

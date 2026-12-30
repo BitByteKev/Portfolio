@@ -38,6 +38,7 @@
       <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="assets/details.css" />
     <link rel="stylesheet" href="assets/navigation.css" />
+    <link rel="stylesheet" href="assets/pdf-preview.css" />
   </head>
 
   <body class="brand-page">
@@ -49,7 +50,6 @@
       <a href="index.html#work" data-i18n="home.work">Work</a>
       <a href="index.html#services" data-i18n="home.services">Services</a>
       <a href="index.html#kevin" data-i18n="home.about">About</a>
-      <a href="resume.html" data-i18n="studio.resume">Résumé</a>
     </nav>
     <div class="tools">
       <div role="group" aria-label="Language" data-i18n-aria="lang.label">
@@ -81,13 +81,13 @@
 
             <!-- CompTIA A+ -->
             <div class="tilt-card project-card">
-              <div class="overflow-hidden bg-white flex items-center justify-center p-4" style="aspect-ratio: 16/9;">
+              <a class="pdf-preview" style="aspect-ratio: 16/9;" href="assets/comptia-a-plus.pdf#view=Fit" target="_blank" rel="noopener" aria-label="View CompTIA A+ PDF in a new tab" data-i18n-aria="certs.aplus.view">
                 <img
                   src="assets/comptia.webp"
                   alt="CompTIA A+ Certification"
                   class="max-h-full max-w-full object-contain"
                 />
-              </div>
+              </a>
               <div class="project-card-body">
                 <h3 class="text-xl font-bold text-orange-400 mb-1" data-i18n="certs.aplus.title">CompTIA A+</h3>
                 <p class="text-gray-500 text-xs mb-2 uppercase tracking-wide" data-i18n="certs.aplus.issuer">CompTIA</p>
@@ -102,20 +102,19 @@
                 </div>
                 <div class="flex flex-wrap gap-4 text-sm text-orange-400">
                   <a class="underline" href="https://cp.certmetrics.com/CompTIA/en/public/verify/credential/aabeb976ba0e4c378ce9bba280638de7" data-i18n="certs.aplus.verify">Verify with CompTIA</a>
-                  <a class="underline" href="assets/comptia-a-plus.pdf" download data-i18n="certs.download">Download PDF</a>
                 </div>
               </div>
             </div>
 
             <!-- Coursera / Google Cybersecurity -->
             <div class="tilt-card project-card">
-              <div class="overflow-hidden bg-white flex items-center justify-center p-4" style="aspect-ratio: 16/9;">
+              <a class="pdf-preview" style="aspect-ratio: 16/9;" href="assets/coursera.pdf#view=Fit" target="_blank" rel="noopener" aria-label="View Google Cybersecurity PDF in a new tab" data-i18n-aria="certs.gcs.view">
                 <img
                   src="assets/coursera_certificate.webp"
                   alt="Google Cybersecurity Certificate"
                   class="max-h-full max-w-full object-contain"
                 />
-              </div>
+              </a>
               <div class="project-card-body">
                 <h3 class="text-xl font-bold text-orange-400 mb-1" data-i18n="certspg.gcs.title">Google Cybersecurity Certificate</h3>
                 <p class="text-gray-500 text-xs mb-2 uppercase tracking-wide" data-i18n="certspg.gcs.issuer">Coursera — Google</p>
@@ -130,7 +129,6 @@
                 </div>
                 <div class="flex flex-wrap gap-4 text-sm text-orange-400">
                   <a class="underline" href="https://coursera.org/share/2bb866843e40ce66b4030f043f7565e2" data-i18n="certs.gcs.verify">Verify on Coursera</a>
-                  <a class="underline" href="assets/coursera.pdf" download data-i18n="certs.download">Download PDF</a>
                 </div>
               </div>
             </div>
@@ -147,7 +145,6 @@
         <a href="https://www.facebook.com/profile.php?id=61593379472436" target="_blank" rel="noopener">FACEBOOK</a>
         <a href="https://www.instagram.com/photos.by.kev.c/" target="_blank" rel="noopener">INSTAGRAM</a>
         <a href="portfolio.html" data-i18n="home.portfolio">PORTFOLIO</a>
-        <a href="resume.html" data-i18n="home.resume">RESUME</a>
         <a href="certificates.html" aria-current="page" data-i18n="home.credentials">CERTIFICATIONS</a>
         <a href="privacy.html" rel="privacy-policy" data-i18n="privacy.link">Privacy policy</a>
         <a class="foot-whatsapp" href="https://wa.me/16199448759" target="_blank" rel="noopener">WHATSAPP</a>

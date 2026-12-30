@@ -6,7 +6,6 @@ export const publicPages={
   'case-study-sdhd.html':'SD Hauling case study|Caso de SD Hauling',
   'projects.html':'Projects|Proyectos',
   'certificates.html':'Certificates|Certificados',
-  'resume.html':'Résumé|Currículum',
   'classic.html':'Classic portfolio|Portafolio clásico',
   'cinematic/index.html':'Cinematic portfolio|Portafolio cinematográfico'
 }

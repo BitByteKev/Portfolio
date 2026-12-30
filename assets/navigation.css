@@ -55,7 +55,7 @@
 .site-foot .foot-whatsapp:hover{background:var(--green);color:var(--ink)}
 @media(max-width:1160px){
   .site-foot{display:grid;grid-template-columns:repeat(4,minmax(max-content,180px));justify-content:center;justify-items:center;gap:6px 2vw}
-  .site-foot .foot-whatsapp,.site-foot span{grid-column:1/-1;margin-top:10px}
+  .site-foot span{grid-column:1/-1;margin-top:10px}
 }
 @media(max-width:720px){
   .site-foot{grid-template-columns:repeat(2,minmax(0,200px))}

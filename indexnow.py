@@ -10,7 +10,6 @@ urls = [
     f"https://{HOST}/portfolio.html",
     f"https://{HOST}/projects.html",
     f"https://{HOST}/contact.html",
-    f"https://{HOST}/resume.html",
 ]
 
 payload = json.dumps({
