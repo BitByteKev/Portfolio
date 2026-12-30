@@ -18,7 +18,7 @@ import {Radio,Sparkles,Calculator,UserRoundSearch,LogOut,LockKeyhole,LayoutDashb
 import {serviceLabels} from './portfolio'
 import {Chart,money} from './chart'
 import {Editor,names,type Edit} from './editor'
-import {agencyPlan,categories,metrics,ids,stages,training,type Data,type Key,type Row,total,usd} from './plan'
+import {agencyPlan,categories,metrics,ids,stages,training,type Data,type Key,type Row,total,usd,monthlyRevenue,planPayment} from './plan'
 
 const pages=[
  ['overview','Overview|Resumen',LayoutDashboard],['visitors','Visitors|Visitantes',Radio],['people','Clients|Clientes',UsersRound],['leads','Sales pipeline|Ventas',Kanban],['prospects','Lead generation|Prospección',UserRoundSearch],['outreach','Outreach|Mensajes',Send],['projects','Projects|Proyectos',FolderClosed],['payments','Finances|Finanzas',Wallet],['income','Income calculator|Calculadora',Calculator],['services','Services|Servicios',Layers3],
@@ -248,13 +248,13 @@ export default function Dashboard({start,day,hour,revision,capacity,signOut,chan
  const empty=(message='No matching records.|No hay registros.')=><div className="empty"><ClipboardList/>{t(message)}</div>
  function personTable(list:Row[],mini=false,isClient=false){
   return <div className="gridTable">
-   <div className="tr th"><span>{t('Business|Empresa')}</span><span>{t('Market|Mercado')}</span><span>{t(isClient?'Plan':'Stage|Etapa')}</span><span>{t(isClient?'Monthly|Mensual':'Follow-up|Seguimiento')}</span><span/></div>
+   <div className="tr th"><span>{t('Business|Empresa')}</span><span>{t('Market|Mercado')}</span><span>{t(isClient?'Plan':'Stage|Etapa')}</span><span>{t(isClient?'Fee · USD|Cuota · USD':'Follow-up|Seguimiento')}</span><span/></div>
    {list.map((r,i)=><div key={r.id} className="tr">
     <button onClick={()=>show('people',r)} className="biz"><i className={'avatar '+colors[i%6]}>{onlyInitials(t(r.name))}</i><span>{t(r.name)}{r.source==='portfolio'?<small className="portfolioLabel">{t('Website|Sitio web')} · {mini?date(new Date(r.received).toLocaleDateString('sv-SE',{timeZone:'America/Tijuana'})):t(serviceLabels[r.requestType])}</small>:!mini&&<small>{r.contact||r.industry||r.email||r.phone||''}</small>}</span></button>
     <span>{t(r.market)||'—'}</span>
-    <span>{isClient?(service(r.plan)||'—'):<Tag color={['blue','purple','orange','cyan','green','gray'][ids.findIndex(k=>r.stage===k)]}>{t(stages[ids.findIndex(k=>k===r.stage)])}</Tag>}</span>
+    <span>{isClient?(r.plan?<>{t(service(r.plan))}<small>{t(r.billing==='yearly'?'Yearly|Anual':'Monthly|Mensual')}</small></>:'—'):<Tag color={['blue','purple','orange','cyan','green','gray'][ids.findIndex(k=>r.stage===k)]}>{t(stages[ids.findIndex(k=>k===r.stage)])}</Tag>}</span>
     <span>{isClient?(r.plan?money(usd(r)):'—'):date(r.date)}</span>
-    {mini?<button aria-label={t('Edit|Editar')} className="icon" onClick={()=>show('people',r)}><MoreHorizontal/></button>:isClient?<button className="textLink" onClick={()=>show('payments',{person:r.id,kind:r.plan?'plan':'project',name:company(r.id)+(r.plan?' · '+service(r.plan):''),...(r.plan?{currency:r.currency,amount:r.amount,equivalent:r.equivalent||''}:{})})}>{t('Log payment|Registrar pago')}</button>:<div className="leadLinks">{!['won','lost'].includes(r.stage)&&<button className="textLink" onClick={()=>openReview('all',r.id)}>{t('Review draft|Revisar mensaje')} · {draftFor(r).language}</button>}<button className="textLink" onClick={()=>show('touches',{person:r.id})}>{t('Log contact|Registrar contacto')}</button>{r.email&&<button className={'textLink bounce'+(undeliverable(r)?' on':'')} aria-pressed={undeliverable(r)} disabled={busy} onClick={()=>toggleBounce(r.id)} title={t(undeliverable(r)?'Marked undeliverable. Select to clear.|Marcado como no entregable. Selecciona para quitarlo.':'Mark this email address as undeliverable|Marcar este correo como no entregable')}><MailX size={14}/>{t('Email undeliverable|Correo no entregable')}{undeliverable(r)&&<X size={14} aria-hidden/>}</button>}</div>}
+    {mini?<button aria-label={t('Edit|Editar')} className="icon" onClick={()=>show('people',r)}><MoreHorizontal/></button>:isClient?<button className="textLink" onClick={()=>show('payments',{person:r.id,kind:r.plan?'plan':'project',name:company(r.id)+(r.plan?' · '+service(r.plan):''),...(r.plan?planPayment(r):{})})}>{t('Log payment|Registrar pago')}</button>:<div className="leadLinks">{!['won','lost'].includes(r.stage)&&<button className="textLink" onClick={()=>openReview('all',r.id)}>{t('Review draft|Revisar mensaje')} · {draftFor(r).language}</button>}<button className="textLink" onClick={()=>show('touches',{person:r.id})}>{t('Log contact|Registrar contacto')}</button>{r.email&&<button className={'textLink bounce'+(undeliverable(r)?' on':'')} aria-pressed={undeliverable(r)} disabled={busy} onClick={()=>toggleBounce(r.id)} title={t(undeliverable(r)?'Marked undeliverable. Select to clear.|Marcado como no entregable. Selecciona para quitarlo.':'Mark this email address as undeliverable|Marcar este correo como no entregable')}><MailX size={14}/>{t('Email undeliverable|Correo no entregable')}{undeliverable(r)&&<X size={14} aria-hidden/>}</button>}</div>}
    </div>)}
    {!list.length&&empty()}
   </div>
@@ -313,13 +313,16 @@ export default function Dashboard({start,day,hour,revision,capacity,signOut,chan
     <Income key={period} data={data} t={t} month={periodLabel()} paid={revenue} period={period} save={r=>save('budgets',r)} busy={busy}/>
    </>
    case 'people':return <>
-    {header("Manage client details, support commitments and recurring plans.|Gestiona los datos, los compromisos de soporte y los planes mensuales.",add('people',{stage:'won'},'Add client|Agregar cliente'))}
+    {header("Manage client details, support commitments and recurring plans.|Gestiona los datos, los compromisos de soporte y los planes recurrentes.",add('people',{stage:'won'},'Add client|Agregar cliente'))}
     <div className="three">{miniStat('Active clients|Clientes activos',String(clients.length))}{miniStat('Active plans|Planes activos',String(plans.length),periodLabel())}{miniStat('Monthly recurring · USD|Recurrente mensual · USD',money(mrr),periodLabel())}</div>
     <section className="card pad">
      {tabs([all,['plan','With a plan|Con plan'],['without','Without a plan|Sin plan']])}
      {personTable(clients.filter(r=>matches(r)&&(tab==='all'||(tab==='plan'?!!r.plan:!r.plan))),false,true)}
     </section>
-    {panel('Monthly plans|Planes mensuales',<div className="rateList">{data.services.slice(3).map(s=><button key={s.id} onClick={()=>show('services',s)}><b>{s.name}</b><span>{plans.filter(r=>r.plan===s.id).length} {t("active|activos")}</span><b>{money(total(plans.filter(r=>r.plan===s.id)))}</b></button>)}</div>,link('services','Edit plans|Editar planes'))}
+    {panel('Monthly recurring revenue by plan|Ingreso mensual recurrente por plan',<div className="rateList">{data.services.filter(s=>s.kind==='plan').map(s=>{
+      const active=plans.filter(r=>r.plan===s.id)
+      return <button key={s.id} onClick={()=>show('services',s)}><b>{t(s.name)}</b><span>{active.length} {t("active|activos")}</span><b>{money(monthlyRevenue(active))}</b></button>
+    })}</div>,link('services','Edit plans|Editar planes'))}
     </>
    case 'leads':return <>
     {header('Track outreach in San Diego and Tijuana.|Registra tus contactos en San Diego y Tijuana.',<><button className="btn" onClick={()=>openReview('ready')}><Send/>{t('Outreach queue|Mensajes por enviar')}{waiting>0&&' ('+waiting+')'}</button><button className="btn" onClick={()=>show('touches')}><ClipboardList/>{t("Log contact|Registrar contacto")}</button>{add('people',{},'Add lead|Agregar prospecto')}</>)}
@@ -343,7 +346,7 @@ export default function Dashboard({start,day,hour,revision,capacity,signOut,chan
     {stats(true)}
     <button className="textLink calcLink" onClick={()=>go('income')}><Calculator/>{t('Calculate take-home income|Calcular ingreso neto')}</button>
     <section className="card pad">{tabs([all,['month',periodLabel()],['due','Outstanding|Por cobrar'],['paid','Collected|Cobrado']])}
-    {records('payments',list,r=>join(company(r.person),r.kind==='plan'?'Monthly plan|Plan mensual':r.kind==='project'?'Project|Proyecto':'Other|Otro',r.date?date(r.date,'MMM d, yyyy'):''),r=><>
+    {records('payments',list,r=>join(company(r.person),r.kind==='plan'?(r.billing==='yearly'?'Yearly plan|Plan anual':'Monthly plan|Plan mensual'):r.kind==='project'?'Project|Proyecto':'Other|Otro',r.date?date(r.date,'MMM d, yyyy'):''),r=><>
       <b>{money(+r.amount)} {r.currency}{r.currency==='MXN'&&<small>{money(usd(r))} USD</small>}</b>
       {r.status==='due'?<button className="btn mini" onClick={()=>show('payments',{...r,status:'paid',date:day})}><Check/>{t('Mark paid|Marcar pagado')}</button>:<Tag color="green">{t('Collected|Cobrado')}</Tag>}
     </>)}</section>
@@ -394,10 +397,17 @@ export default function Dashboard({start,day,hour,revision,capacity,signOut,chan
    }
    case 'services':return <>
     {header('Websites, apps and AI automation for small businesses in San Diego and Tijuana.|Sitios web, apps y automatización con IA para pequeñas empresas en San Diego y Tijuana.',<button className="btn primary" onClick={()=>open('mix')}>{t('Model a sales mix|Simular ventas')}</button>)}
-    {['project','plan'].map(kind=><div key={kind}><h2 className="sub">{t(kind==='project'?'Service packages|Paquetes de servicios':'Monthly plans|Planes mensuales')}</h2><div className="three">
+    {['project','plan'].map(kind=><div key={kind}><h2 className="sub">{t(kind==='project'?'Service packages|Paquetes de servicios':'Recurring plans|Planes recurrentes')}</h2><div className="three">
      {data.services.filter(r=>r.kind===kind).map((r,i)=><button key={r.id} onClick={()=>show('services',r)} className="card pad service">
       <div className="between"><i className={'badge '+colors[i]}>{i===0?<Globe2/>:i===1?<Layers3/>:<ScanLine/>}</i><Pencil size={16}/></div>
-      <h2>{r.name}</h2><strong>{money(+r.usd)}{r.plus==='yes'?'+':''} USD</strong><b>{money(+r.mxn)}{r.plus==='yes'?'+':''} MXN</b>
+      <h2>{t(r.name)}</h2>
+      {kind==='plan'?<div className="planPrices">
+        {[[t('Monthly|Mensual'),r.usd,r.mxn],[t('Yearly|Anual'),r.yearlyUsd,r.yearlyMxn]].map(([label,usd,mxn])=>
+          <div key={label}><span>{label}</span>
+            <strong>{money(+usd)}{r.plus==='yes'?'+':''} <span>USD</span></strong>
+            <b>{money(+mxn)}{r.plus==='yes'?'+':''} MXN</b>
+          </div>)}
+      </div>:<><strong>{money(+r.usd)}{r.plus==='yes'?'+':''} USD</strong><b>{money(+r.mxn)}{r.plus==='yes'?'+':''} MXN</b></>}
       <p>{t(r.notes)}</p>{kind==='plan'&&<small>{r.limit?r.limit+' h / '+t('month|mes'):t('Set support limit|Definir límite de soporte')}</small>}
      </button>)}
     </div></div>)}

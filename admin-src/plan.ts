@@ -10,6 +10,22 @@ export const training=[
 "Sales and customer acquisition|Ventas y captación de clientes","AI-assisted development|Desarrollo con IA","Business automation|Automatización empresarial","UI/UX design|Diseño de interfaces y experiencia de usuario","Copywriting and storytelling|Redacción y narrativa","Architecture and security|Arquitectura y seguridad","Financial management|Gestión financiera"]
 export function usd(r:Row){return r.currency==="MXN"?Number(r.equivalent||0):Number(r.amount||0)}
 export function total(rows:Row[]){return Math.round(rows.reduce((sum,r)=>sum+usd(r),0)*100)/100}
+export function planPayment(client:Row){
+ return {currency:client.currency,amount:client.amount,equivalent:client.equivalent||'',billing:client.billing||'monthly'}
+}
+export function planRate(plan:Row,client:Row,currency:string,billing='monthly'){
+ // Switching back to a client's original terms restores their agreed rate.
+ if(plan.id===client.plan&&currency===client.currency&&billing===(client.billing||'monthly'))return planPayment(client)
+ const usd=currency==='USD'
+ const amount=billing==='yearly'?(usd?plan.yearlyUsd:plan.yearlyMxn):(usd?plan.usd:plan.mxn)
+ return {currency,billing,amount,equivalent:''}
+}
+// Spread annual fees over twelve months only for recurring revenue.
+// Round after summing so three $100/year clients contribute exactly $25.
+export function monthlyRevenue(plans:Row[]){
+ const cents=plans.reduce((sum,r)=>sum+Math.round(usd(r)*100)*(r.billing==='yearly'?1:12),0)
+ return Math.round(cents/12)/100
+}
 export function metrics(data:Data,period:string,weekStart:string,weekEnd:string){
  const paid=data.payments.filter(p=>p.status==="paid"&&p.date?.startsWith(period))
  const due=data.payments.filter(p=>p.status==="due")
@@ -17,7 +33,7 @@ export function metrics(data:Data,period:string,weekStart:string,weekEnd:string)
  const plans=data.people.filter(p=>p.plan&&p.start<=period&&(!p.end||p.end>=period))
  const leads=data.people.filter(p=>!["won","lost"].includes(p.stage))
  const touched=new Set(data.touches.filter(t=>t.date>=weekStart&&t.date<=weekEnd).map(t=>t.person))
- return {revenue:total(paid),balance:total(due),due,plans,mrr:total(plans),clients,leads,touched:touched.size,target:Number(data.goals.find(g=>g.id===period)?.amount||0)}
+ return {revenue:total(paid),balance:total(due),due,plans,mrr:monthlyRevenue(plans),clients,leads,touched:touched.size,target:Number(data.goals.find(g=>g.id===period)?.amount||0)}
 }
 
 // Only retire the original starter entries. Never filter client work by industry

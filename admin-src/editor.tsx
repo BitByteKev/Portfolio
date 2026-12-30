@@ -7,7 +7,7 @@ import {draftFor,draftFields,generateDraft,completeDraft,untouched,undeliverable
 import {serviceLabels,timelineLabels} from './portfolio'
 import {useState} from 'react'
 import {Trash2,Check} from 'lucide-react'
-import {type Key,type Data,type Row,ids,stages,categories} from './plan'
+import {type Key,type Data,type Row,ids,stages,categories,planRate,planPayment} from './plan'
 
 export type Edit={key:Key,row:Row}
 export const names:Record<Key,string>={
@@ -45,14 +45,13 @@ export function Editor({edit,data,t,save,close,day,busy}:{edit:Edit,data:Data,t:
        if(value==='lost')a.closedOutcome=outcome(row)
        else delete a.closedOutcome
      }
-     if(k==='plan'||k==='currency'){
+     if(k==='plan'||k==='currency'||k==='billing'){
        const chosen=plans.find(p=>p.id===a.plan)
        if(chosen){
-         a.currency=a.currency||(r.market==='Tijuana'?'MXN':'USD')
-         a.amount=chosen[a.currency.toLowerCase()]
+         const currency=a.currency||(r.market==='Tijuana'?'MXN':'USD')
+         Object.assign(a,planRate(chosen,row,currency,a.billing))
          a.start=a.start||day.slice(0,7)
-         a.equivalent=''
-       }
+       }else delete a.billing
      }
      if(['market','name','contact','language','industry'].includes(k)&&r.outreachLanguage){
        const auto=generateDraft(r,r.outreachLanguage)
@@ -70,9 +69,14 @@ export function Editor({edit,data,t,save,close,day,busy}:{edit:Edit,data:Data,t:
      if(service)a.amount=service[(a.currency||'USD').toLowerCase()]
    }
    if(key==='payments'&&k==='status'&&value==='paid')a.date=day
-   if(key==='payments'&&k==='person'&&a.kind==='plan'){
-      const p=data.people.find(p=>p.id===value)
-      if(p?.plan)Object.assign(a,{currency:p.currency,amount:p.amount,equivalent:p.equivalent})
+   if(key==='payments'&&['person','kind','billing','currency'].includes(k)){
+      const p=data.people.find(p=>p.id===a.person)
+      if(a.kind!=='plan')delete a.billing
+      else if(p?.plan){
+        const chosen=plans.find(plan=>plan.id===p.plan)
+        if(k==='person'||k==='kind')Object.assign(a,planPayment(p))
+        else if(chosen)Object.assign(a,planRate(chosen,p,a.currency,a.billing))
+      }
    }
    if(k==='name')delete a.original
    update(a);setError('')
@@ -82,11 +86,12 @@ export function Editor({edit,data,t,save,close,day,busy}:{edit:Edit,data:Data,t:
    return <label className={full?'wide':''}>{t(label)}{required?' *':''}<input type={type} autoComplete="off" required={required} value={type==='text'?t(v):v} onChange={e=>set(k,e.target.value)} min={type==='number'?min:undefined} step={type==='number'?k==='daily'?'1':'0.01':undefined} max={type==='date'&&(['touches','hours'].includes(key)||k==='date'&&key==='payments'&&r.status==='paid')?day:undefined} maxLength={150}/></label>
  }
  function select(k:string,label:string,list:(string|string[])[],required=false,full=false){
-  return <label className={full?'wide':''}>{t(label)}{required?' *':''}<select required={required} value={r[k]||''} onChange={e=>set(k,e.target.value)}>
+  return <label className={full?'wide':''}>{t(label)}{required?' *':''}<select required={required} value={r[k]||(k==='billing'?'monthly':'')} onChange={e=>set(k,e.target.value)}>
    <option value="" disabled={required}>{required?t('Choose…|Seleccionar…'):'—'}</option>
    {list.map(it=>{const [value,label]=typeof it==='string'?[it,it]:it;return <option key={value} value={value}>{t(label)}</option>})}</select></label>
  }
  const who=(required=false)=>select('person','Business|Empresa',data.people.map(p=>[p.id,p.name]),required,true)
+ const billing=()=>select('billing','Billing cycle|Frecuencia de cobro',[['monthly','Monthly|Mensual'],['yearly','Yearly|Anual']],true,true)
  const owner=select('owner','Owner|Responsable',owners)
  const title=(label:string)=>input('name',label,'text',true,true)
  const date=(label:string,required=false)=>input('date',label,'date',required)
@@ -138,15 +143,17 @@ export function Editor({edit,data,t,save,close,day,busy}:{edit:Edit,data:Data,t:
       {owner}{date('Next follow-up|Próximo seguimiento')}
       {select('service','Service interest|Servicio de interés',packages.map(s=>[s.id,s.name]),false,true)}
       {(r.stage==='won'||r.plan)&&<>
-      {select('plan','Monthly plan|Plan mensual',plans.map(s=>[s.id,s.name]),false,true)}
-      {activePlan&&<>{amount('Monthly fee|Cuota mensual')}{input('start','First month|Primer mes','month',true)}{input('end','Last month (optional)|Último mes (opcional)','month')}<small className="wide">{t('Plans count toward recurring revenue. Log each payment separately when collected.|El plan cuenta para los ingresos recurrentes. Registra los pagos por separado al cobrarlos.')}</small></>}
+      {select('plan','Service plan|Plan de servicio',plans.map(s=>[s.id,s.name]),false,true)}
+      {activePlan&&<>{billing()}{amount(r.billing==='yearly'?'Yearly fee|Cuota anual':'Monthly fee|Cuota mensual')}
+        {input('start','First month|Primer mes','month',true)}{input('end','Last month (optional)|Último mes (opcional)','month')}
+        <small className="wide">{t('Yearly fees count toward monthly recurring revenue at 1/12 of the fee. Log the full payment when collected.|Cada mes se cuenta 1/12 de la cuota anual como ingreso recurrente. Registra el pago completo al cobrarlo.')}</small></>}
       </>}
     </>}
    {key==='payments'&&<>
      {title('Description|Descripción')}
-     {select('kind','Type|Tipo',[['project','Project|Proyecto'],['plan','Monthly plan|Plan mensual'],['other','Other|Otro']],true)}
+     {select('kind','Type|Tipo',[['project','Project|Proyecto'],['plan','Service plan|Plan de servicio'],['other','Other|Otro']],true)}
      {select('status','Status|Estado',[['due','Outstanding|Pendiente'],['paid','Collected|Cobrado']],true)}
-     {who()}{amount()}{date(r.status==='due'?'Due date|Vencimiento':'Payment date|Fecha de pago',r.status==='paid')}
+     {who()}{r.kind==='plan'&&billing()}{amount()}{date(r.status==='due'?'Due date|Vencimiento':'Payment date|Fecha de pago',r.status==='paid')}
    </>}
    {key==='projects'&&<>
      {title('Project name|Nombre del proyecto')}{who()}
@@ -182,7 +189,11 @@ export function Editor({edit,data,t,save,close,day,busy}:{edit:Edit,data:Data,t:
        onChange={patch=>{update(prev=>({...prev,...patch}));setError('')}}/>
    </>}
    {key==='services'&&<>
-    {title('Service name|Nombre del servicio')}{input('usd','San Diego · USD','number',true)}{input('mxn','Tijuana · MXN','number',true)}
+    {title('Service name|Nombre del servicio')}
+    {r.kind==='plan'?<>
+      {input('usd','Monthly · USD|Mensual · USD','number',true)}{input('mxn','Monthly · MXN|Mensual · MXN','number',true)}
+      {input('yearlyUsd','Yearly · USD|Anual · USD','number',true)}{input('yearlyMxn','Yearly · MXN|Anual · MXN','number',true)}
+    </>:<>{input('usd','San Diego · USD','number',true)}{input('mxn','Tijuana · MXN','number',true)}</>}
     {select('plus','Pricing|Precio',[['no','Fixed|Fijo'],['yes','Starting at|Desde']],true)}
     {r.kind==='plan'&&input('limit','Support hours per month|Horas de soporte al mes','number')}
    </>}

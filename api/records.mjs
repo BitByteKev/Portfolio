@@ -1,6 +1,7 @@
 import {z} from 'zod'
 import {prospectStages,health} from '../server/qualify.mjs'
 import {db} from '../server/db.mjs'
+import {withYearlyPrices} from '../server/pricing.mjs'
 import {session,validOrigin,reply,failure,endpoint} from '../server/security.mjs'
 const names=['people','payments','projects','tasks','touches','hours','ideas','jobs','goals','services','schedule','options','budgets']
 export const record=z.record(z.string().max(64).regex(/^[a-zA-Z][a-zA-Z0-9]*$/),z.string().max(5000))
@@ -12,6 +13,7 @@ export default endpoint(async req=>{
   if(req.method==='GET'){
     const row=await workspaces.findOne({_id:'kc'},{projection:{_id:0,version:1,data:1}})
     if(!row)return failure(503)
+    row.data.services=row.data.services.map(withYearlyPrices)
     return reply(200,row)
   }
   if(req.method!=='PUT')return failure(405)
@@ -24,12 +26,14 @@ export default endpoint(async req=>{
   if(!val.success)return failure(422)
   const {version,data}=val.data
   if(data.options.length!==1||data.goals.length!==12||data.schedule.length!==7||data.services.length!==6)return failure(422)
+  data.services=data.services.map(withYearlyPrices)
+  if([...data.people,...data.payments].some(r=>r.billing&&!['monthly','yearly'].includes(r.billing)))return failure(422)
   const {daily,dailyChannel}=data.options[0]
   if(daily!==undefined&&(!Number.isSafeInteger(Number(daily))||Number(daily)<1))return failure(422)
   if(dailyChannel!==undefined&&!['all','Email'].includes(dailyChannel))return failure(422)
   for(const rows of Object.values(data)){
     if(new Set(rows.map(r=>r.id)).size!==rows.length||rows.some(r=>!r.id))return failure(422)
-    if(rows.some(r=>['amount','equivalent','usd','mxn','quote','actual','weekly','goal','prospects'].some(k=>
+    if(rows.some(r=>['amount','equivalent','usd','mxn','yearlyUsd','yearlyMxn','quote','actual','weekly','goal','prospects'].some(k=>
       r[k]&&(!Number.isFinite(Number(r[k]))||Number(r[k])<0))))return failure(422)
   }
   // Revalidate new imports even from an old open tab or a batch selection.
