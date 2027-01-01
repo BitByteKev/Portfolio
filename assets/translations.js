@@ -106,7 +106,7 @@ window.I18N = {
     "certs.js.issuer": "Certified",
 
     // Footer
-    "footer.copyright": "2026 Kevin Cromley",
+    "footer.copyright": "2027 Kevin Cromley",
 
     // Portfolio page
     "portfolio.heading": "Our work",
@@ -444,7 +444,7 @@ window.I18N = {
     "certs.js.issuer": "Certificado",
 
     // Footer
-    "footer.copyright": "2026 Kevin Cromley",
+    "footer.copyright": "2027 Kevin Cromley",
 
     // Portfolio page
     "portfolio.heading": "Nuestros proyectos",
